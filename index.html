@@ -148,7 +148,7 @@ mark{background:#ffe680;border-radius:2px}
   <div class="cards">
     <form class="card" id="teacherForm">
       <h2>교사 열람</h2>
-      <p class="desc">교사용 비밀번호를 입력하면 모든 학생의 보고서를 볼 수 있습니다.</p>
+      <p class="desc">교사용 비밀번호를 입력하면 양지나래 프로젝트 수강생 전체의 보고서를 볼 수 있습니다.</p>
       <label class="field"><span>교사용 비밀번호</span><input id="tpw" type="password" autocomplete="current-password"></label>
       <button class="btn primary">열람하기</button>
       <div class="msg err" id="tmsg"></div>
@@ -174,7 +174,7 @@ mark{background:#ffe680;border-radius:2px}
         <select id="fadv"><option value="">전체 지도교사</option></select>
       </div>
       <div class="row">
-        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option></select>
+        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="nodup">중복 계정 제외</option></select>
         <select id="fsort"><option value="sid">학번순</option><option value="name">이름순</option><option value="fill">작성률 낮은순</option><option value="updated">최근 수정순</option></select>
       </div>
       <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label></div>
@@ -286,7 +286,8 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '' } = {}) {
     <div class="d-title"><div class="yr">2026학년도</div><h2>양지 나래 프로젝트 보고서</h2></div>
     <div class="status">
       <span class="prog">작성 <b>${fi.f}/${fi.n}칸</b><span class="pb"><i style="width:${fi.pct}%"></i></span></span>
-      ${r.status === 'pending' ? '<span class="tag pend">클래스룸 미제출</span>' : '<span class="tag edited" style="background:#eef2f9;color:#2f5bd3">클래스룸 제출</span>'}
+      ${r.status === 'pending' ? '<span class="tag pend">클래스룸 미제출</span>' : `<span class="tag edited" style="background:#eef2f9;color:#2f5bd3">클래스룸 제출${r.via ? ' (' + esc(r.via) + ')' : ''}</span>`}
+      ${r.dupOf ? `<span class="tag empty">같은 학생의 다른 계정으로 보임: ${esc(r.dupOf)}</span>` : ''}
       ${r.editCount > 0 ? `<span class="tag edited">학생 수정 ${r.editCount}회 · ${fmtTime(r.updatedAt)}</span>` : ''}
     </div>
     <div class="tbl">
@@ -354,7 +355,7 @@ async function loadTeacher() {
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
   let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || (r.advisor || '').trim() === a)
-    && (!st || (r.status || 'submitted') === st) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty)
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty)
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -363,9 +364,9 @@ function filtered() {
 }
 function renderList() {
   const rs = filtered();
-  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}명 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
+  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.status === 'pending' ? '<span class="tag pend">미제출</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.status === 'pending' ? '<span class="tag pend">미제출</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -438,7 +439,7 @@ function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · 로그인: ${esc(auth.currentUser.email)}</div>`
-    : `<div class="banner">${MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
+    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
   $('#student').innerHTML = renderPaper(MINE, { edit: true, top }) +
     `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
