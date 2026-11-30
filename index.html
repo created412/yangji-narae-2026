@@ -155,12 +155,15 @@ mark{background:#ffe680;border-radius:2px}
     </form>
     <form class="card" id="studentForm">
       <h2>학생: 내 보고서 작성 · 수정</h2>
-      <p class="desc">학번과 이름을 입력한 뒤, <b>클래스룸에서 이 과제를 받은 구글 계정</b>으로 로그인하세요. 원래 양식 그대로 빈칸을 채우고 고칠 수 있습니다.</p>
+      <p class="desc">학번, 이름, 그리고 <b>선생님께 받은 개인 코드(8자리)</b>를 입력하세요. 원래 양식 그대로 빈칸을 채우고 고칠 수 있습니다.</p>
       <label class="field"><span>학번 (예: 20315)</span><input id="sid" inputmode="numeric" maxlength="5" autocomplete="off"></label>
       <label class="field"><span>이름</span><input id="sname" autocomplete="off"></label>
-      <button class="btn google" type="submit"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글 계정으로 본인 확인</button>
+      <label class="field"><span>개인 코드 (예: AB3D-7KQX)</span><input id="scode" autocomplete="off" autocapitalize="characters" maxlength="9" style="text-transform:uppercase;letter-spacing:2px"></label>
+      <button class="btn primary" type="submit">내 보고서 열기</button>
+      <div style="text-align:center;font-size:12.5px;color:#8a92a3;margin:12px 0 6px">또는 클래스룸 구글 계정을 알고 있다면</div>
+      <button class="btn google" type="button" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글 계정으로 본인 확인</button>
       <div class="msg" id="smsg"></div>
-      <div class="note">다른 학생의 학번을 입력해도, 그 학생의 구글 계정으로 로그인하지 않으면 열리지 않습니다. 카카오톡에서 열었다면 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
+      <div class="note">개인 코드는 담임·지도 선생님께 받으세요. 다른 학생의 학번을 입력해도 그 학생의 코드가 없으면 열리지 않습니다. 카카오톡에서 열었다면 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
     </form>
   </div>
 </section>
@@ -179,6 +182,7 @@ mark{background:#ffe680;border-radius:2px}
       </div>
       <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label></div>
       <div class="count" id="count"></div>
+      <button type="button" class="btn ghost" id="codeSheet" style="font-size:13px;padding:7px 10px">🖨 개인 코드표 인쇄 (현재 목록)</button>
     </div>
     <div id="list"></div>
   </aside>
@@ -195,6 +199,9 @@ const app = initializeApp({
   apiKey: 'AIzaSyBu0eI6GhkOb4w1BrwMmmsPq3smuaBFnas', authDomain: 'project-1b074.firebaseapp.com', projectId: 'project-1b074',
   storageBucket: 'project-1b074.firebasestorage.app', messagingSenderId: '621182089213', appId: '1:621182089213:web:57863be4ba07dd8cf40b94'
 }, 'narae'); // 결석신고 사이트와 로그인 상태 분리
+const CODE_DOMAIN = '@narae-code.invalid';
+const codeEmailOf = c => 'c' + c.slice(0, 4).toLowerCase() + CODE_DOMAIN;
+const fmtPin = p => p ? p.slice(0, 4) + '-' + p.slice(4) : '';
 const db = fsm.getFirestore(app);
 const auth = au.getAuth(app);
 const TEACHER_EMAIL = 'narae-teacher@yangji-hs.invalid';
@@ -270,7 +277,7 @@ function hl(html, q) {
   return ws.length ? html.replace(new RegExp(`(${ws.join('|')})`, 'gi'), '<mark>$1</mark>') : html;
 }
 // edit=true면 입력칸, false면 읽기 화면. 둘 다 원본 양식과 같은 순서·문구.
-function renderPaper(r, { edit = false, q = '', top = '', bottom = '' } = {}) {
+function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = false } = {}) {
   const rp = r.report || {}, ws = r.ws || {};
   const cell = (id, val, { area = false, rows = 6, hint = '' } = {}) => {
     const h = hint ? `<div class="hint">${esc(hint)}</div>` : '';
@@ -289,10 +296,11 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '' } = {}) {
       ${r.status === 'pending' ? '<span class="tag pend">클래스룸 미제출</span>' : `<span class="tag edited" style="background:#eef2f9;color:#2f5bd3">클래스룸 제출${r.via ? ' (' + esc(r.via) + ')' : ''}</span>`}
       ${r.dupOf ? `<span class="tag empty">같은 학생의 다른 계정으로 보임: ${esc(r.dupOf)}</span>` : ''}
       ${r.editCount > 0 ? `<span class="tag edited">학생 수정 ${r.editCount}회 · ${fmtTime(r.updatedAt)}</span>` : ''}
+      ${r.tEditCount > 0 ? `<span class="tag pend">교사 수정 ${r.tEditCount}회 · ${fmtTime(r.tUpdatedAt)}</span>` : ''}
     </div>
     <div class="tbl">
-      ${row('학 번', esc(r.sid || '-'), ' locked')}
-      ${row('이 름', esc(r.name), ' locked')}
+      ${editId ? row('학 번', `<input id="e_sid" value="${esc(r.sid || '')}" maxlength="5" inputmode="numeric" placeholder="5자리 학번">`) : row('학 번', esc(r.sid || '-'), ' locked')}
+      ${editId ? row('이 름', `<input id="e_name" value="${esc(r.name || '')}">`) : row('이 름', esc(r.name), ' locked')}
       ${row('진로희망', cell('e_career', r.career))}
       ${row('탐구주제', cell('e_topic', r.topic))}
       ${row('지도교사', cell('e_advisor', r.advisor))}
@@ -342,7 +350,8 @@ async function loadTeacher() {
   try {
     const snap = await fsm.getDocs(fsm.collection(db, COL));
     DATA = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
-    DATA.forEach(r => { r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); });
+    DATA.forEach(prepRow);
+    $('#codeSheet').onclick = printCodes;
     const classes = [...new Set(DATA.map(r => r.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', {numeric: true}));
     $('#fcls').innerHTML = '<option value="">전체 반</option>' + classes.map(c => `<option value="${c}">${c.replace('-', '학년 ')}반</option>`).join('') + '<option value="__none">학번 미기재</option>';
     const advs = [...new Set(DATA.map(r => (r.advisor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
@@ -375,13 +384,77 @@ function openDoc(id) {
   CUR = id; history.replaceState(null, '', '#' + id);
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(),
-    top: `<div class="doc-actions"><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
+    top: `<div class="doc-actions"><button class="btn primary" style="width:auto;padding:8px 14px;font-size:14px" id="tEditBtn">✏️ 교사 수정</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
     bottom: `<div class="hist">클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
+      <div style="margin:8px 0 4px;font-size:15px;color:#1f2633">개인 코드 <b style="font-size:19px;letter-spacing:2px;font-family:ui-monospace,Consolas,monospace;margin:0 8px">${r.pin ? esc(fmtPin(r.pin)) : '없음'}</b><button class="btn ghost" id="pinBtn">${r.pin ? '코드 재발급' : '코드 발급'}</button></div>
       <button class="btn ghost" id="histBtn">수정 기록 보기</button><button class="btn ghost" id="emailBtn">등록 구글 계정 변경</button><div id="histBox"></div></div>` });
   $('#reader').scrollTop = 0;
   $('#copyLink').onclick = () => navigator.clipboard.writeText(location.href);
   $('#emailBtn').onclick = () => changeEmail(r);
   $('#histBtn').onclick = () => showHistory(r);
+  $('#tEditBtn').onclick = () => teacherEdit(r);
+  $('#pinBtn').onclick = () => reissue(r);
+}
+function prepRow(r) { r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); return r; }
+function wireEdit(root, onDirty) {
+  autoGrow(root);
+  root.oninput = e => { if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); onDirty && onDirty(); };
+  root.onclick = e => {
+    if (e.target.id === 'addQ') { const w = $('#qwrap'); if (w.children.length >= 12) return alert('질문은 12개까지입니다.'); w.insertAdjacentHTML('beforeend', qTable(w.children.length, { q: '', a: '' }, true)); autoGrow(root); onDirty && onDirty(); }
+    if (e.target.matches('.qdel') && confirm('이 질문을 삭제할까요?')) { e.target.closest('.qt').remove(); document.querySelectorAll('#qwrap .qn').forEach((el, i) => el.textContent = '질문 ' + (i + 1)); onDirty && onDirty(); }
+  };
+}
+let TDIRTY = false;
+function teacherEdit(r) {
+  TDIRTY = false;
+  $('#reader').innerHTML = renderPaper(r, { edit: true, editId: true, top: `<div class="banner">✏️ <b>교사 수정 모드</b> · ${esc(r.sid)} ${esc(r.name)} · 저장하면 직전 내용이 ‘수정 기록’에 남습니다.</div>` }) +
+    `<div class="savebar"><input id="tName" placeholder="수정한 교사 이름(선택)" style="padding:9px 10px;border:1px solid #d9dee7;border-radius:8px;width:180px;font-size:14px"><span class="st" id="tSt">변경 없음</span><button class="btn ghost" id="tCancel">취소</button><button class="btn primary" id="tSave">저장</button></div>`;
+  $('#reader').scrollTop = 0;
+  wireEdit($('#reader'), () => { TDIRTY = true; $('#tSt').textContent = '저장하지 않은 변경 있음'; });
+  $('#tName').value = localStorage.getItem('narae_tname') || '';
+  $('#tCancel').onclick = () => { if (TDIRTY && !confirm('저장하지 않고 나갈까요?')) return; TDIRTY = false; openDoc(r._id); };
+  $('#tSave').onclick = () => teacherSave(r);
+}
+async function teacherSave(r) {
+  const btn = $('#tSave'); btn.disabled = true; $('#tSt').textContent = '저장 중…';
+  const nm = $('#tName').value.trim(); localStorage.setItem('narae_tname', nm);
+  const next = collect();
+  const prev = { topic: r.topic || '', career: r.career || '', advisor: r.advisor || '', ws: r.ws || {}, qtopic: r.qtopic || '', questions: r.questions || [], report: r.report || {}, extra: r.extra || '' };
+  try {
+    const ref = fsm.doc(db, COL, r._id), batch = fsm.writeBatch(db);
+    batch.set(fsm.doc(fsm.collection(db, COL, r._id, 'history')), { prev, savedBy: auth.currentUser.email, savedByName: nm || '교사', savedAt: fsm.serverTimestamp() });
+    const sidV = ($('#e_sid')?.value || '').trim(), nameV = ($('#e_name')?.value || '').replace(/\s+/g, '');
+    if (sidV && !/^\d{5}$/.test(sidV)) { $('#tSt').textContent = '학번은 5자리 숫자입니다.'; btn.disabled = false; return; }
+    const m5 = sidV.match(/^(\d)(\d{2})(\d{2})$/);
+    batch.update(ref, { ...next, sid: sidV, name: nameV || r.name, cls: m5 ? `${+m5[1]}-${+m5[2]}` : '', tUpdatedAt: fsm.serverTimestamp(), tUpdatedBy: nm || '교사', tEditCount: (r.tEditCount || 0) + 1 });
+    await batch.commit();
+    const fresh = await fsm.getDoc(ref);
+    const nr = prepRow({ _id: fresh.id, ...fresh.data() });
+    DATA[DATA.findIndex(x => x._id === r._id)] = nr; TDIRTY = false;
+    renderList(); openDoc(nr._id);
+  } catch (e) { $('#tSt').textContent = '저장 실패: ' + (e.code || e.message); btn.disabled = false; }
+}
+const issuerAuth = au.initializeAuth(initializeApp(app.options, 'narae-issuer'), { persistence: au.inMemoryPersistence });
+async function reissue(r) {
+  if (!confirm(`${r.sid} ${r.name} 학생의 개인 코드를 ${r.pin ? '새로 바까요?\n이전 코드는 바로 쓸 수 없게 됩니다.' : '발급할까요?'}`)) return;
+  const A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  for (let i = 0; i < 5; i++) {
+    const code = Array.from(crypto.getRandomValues(new Uint32Array(8)), x => A[x % A.length]).join('');
+    try {
+      await au.createUserWithEmailAndPassword(issuerAuth, codeEmailOf(code), code); await au.signOut(issuerAuth);
+      await fsm.updateDoc(fsm.doc(db, COL, r._id), { codeEmail: codeEmailOf(code), pin: code });
+      r.codeEmail = codeEmailOf(code); r.pin = code; openDoc(r._id);
+      alert(`새 개인 코드: ${fmtPin(code)}`); return;
+    } catch (e) { if (e.code !== 'auth/email-already-in-use') { alert('발급 실패: ' + (e.code || e.message)); return; } }
+  }
+}
+function printCodes() {
+  const rs = filtered().filter(r => r.pin);
+  if (!rs.length) return alert('코드가 있는 학생이 없습니다.');
+  const url = location.origin + location.pathname;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><meta charset="utf-8"><title>양지나래 개인 코드표</title><style>body{font-family:'Malgun Gothic',sans-serif;margin:12mm}h1{font-size:16px;margin:0 0 4px}p{font-size:12px;color:#555;margin:0 0 10px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.s{border:1px dashed #999;padding:10px 12px;break-inside:avoid;font-size:12px;line-height:1.5}.s b{font-size:15px}.c{font-family:Consolas,monospace;font-size:19px;letter-spacing:2px;font-weight:700;margin:4px 0}</style></head><body><h1>2026 양지나래 프로젝트 보고서 · 개인 코드 (${rs.length}명)</h1><p>점선대로 잘라 학생에게 나눠 주세요. 접속: ${url}</p><div class="g">${rs.map(r => `<div class="s"><b>${esc(r.sid || '')} ${esc(r.name)}</b><div class="c">${esc(fmtPin(r.pin))}</div>양지나래 보고서 작성·수정<br>${esc(url)}<br>학번·이름·코드를 입력하세요</div>`).join('')}</div></body></html>`);
+  w.document.close(); setTimeout(() => w.print(), 400);
 }
 async function changeEmail(r) {
   const v = prompt(`${r.sid} ${r.name} 학생이 로그인할 구글 계정 이메일\n(학생이 클래스룸과 다른 계정을 쓰는 경우에만 바꾸세요)`, r.email);
@@ -394,7 +467,7 @@ async function showHistory(r) {
   const box = $('#histBox'); box.textContent = '불러오는 중…';
   const snap = await fsm.getDocs(fsm.query(fsm.collection(db, COL, r._id, 'history'), fsm.orderBy('savedAt', 'desc')));
   if (snap.empty) { box.innerHTML = '<p>수정 기록이 없습니다. (클래스룸 원본 그대로)</p>'; return; }
-  box.innerHTML = '<p>각 항목은 학생이 저장하기 <b>직전</b>의 내용입니다.</p>' + snap.docs.map((d, i) => `<button class="btn ghost" data-h="${i}">${fmtTime(d.data().savedAt)} 이전 버전</button>`).join('');
+  box.innerHTML = '<p>각 항목은 저장하기 <b>직전</b>의 내용입니다. (괄호 안은 그때 저장한 사람)</p>' + snap.docs.map((d, i) => { const h = d.data(); const who = h.savedByName || (ADMINS.includes(h.savedBy) ? '교사' : '학생'); return `<button class="btn ghost" data-h="${i}">${fmtTime(h.savedAt)} 이전 버전 (${esc(who)})</button>`; }).join('');
   box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
     const h = snap.docs[+b.dataset.h].data();
     $('#reader').innerHTML = renderPaper({ ...r, ...h.prev }, { top: `<div class="banner">${fmtTime(h.savedAt)} 저장 직전 버전입니다. <a href="#" id="backCur">현재 버전으로</a></div>` });
@@ -405,18 +478,29 @@ $('#list').addEventListener('click', e => { const it = e.target.closest('.item')
 ['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
 $('#teacherForm').addEventListener('submit', async e => {
   e.preventDefault(); $('#tmsg').textContent = '';
-  try { loading(true); await au.signInWithEmailAndPassword(auth, TEACHER_EMAIL, $('#tpw').value); }
+  try { loading(true); await au.setPersistence(auth, au.browserLocalPersistence); await au.signInWithEmailAndPassword(auth, TEACHER_EMAIL, $('#tpw').value); }
   catch (err) { loading(false); $('#tmsg').textContent = '비밀번호가 맞지 않습니다.'; }
 });
 
 /* ===== 학생 ===== */
 let MINE = null, DIRTY = false;
-$('#studentForm').addEventListener('submit', async e => {
-  e.preventDefault();
+function claimOk() {
   const sid = $('#sid').value.trim(), nm = $('#sname').value.replace(/\s+/g, '');
   const m = $('#smsg'); m.className = 'msg'; m.textContent = '';
-  if (!/^\d{5}$/.test(sid) || !nm) { m.className = 'msg err'; m.textContent = '학번 5자리와 이름을 입력하세요.'; return; }
-  sessionStorage.setItem('narae_claim', JSON.stringify({ sid, nm }));
+  if (!/^\d{5}$/.test(sid) || !nm) { m.className = 'msg err'; m.textContent = '학번 5자리와 이름을 입력하세요.'; return null; }
+  sessionStorage.setItem('narae_claim', JSON.stringify({ sid, nm })); return { sid, nm };
+}
+$('#studentForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!claimOk()) return;
+  const m = $('#smsg'), code = $('#scode').value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (code.length !== 8) { m.className = 'msg err'; m.textContent = '개인 코드 8자리를 입력하세요. (예: AB3D-7KQX)'; return; }
+  try { loading(true); await au.setPersistence(auth, au.browserSessionPersistence); await au.signInWithEmailAndPassword(auth, codeEmailOf(code), code); }
+  catch (err) { loading(false); m.className = 'msg err'; m.textContent = err.code === 'auth/too-many-requests' ? '시도가 너무 많습니다. 잠시 후 다시 해 주세요.' : '개인 코드가 맞지 않습니다. 선생님께 받은 코드를 확인하세요.'; }
+});
+$('#gBtn').addEventListener('click', async () => {
+  if (!claimOk()) return;
+  const m = $('#smsg');
   try { const prov = new au.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' }); await au.signInWithPopup(auth, prov); }
   catch (err) { m.className = 'msg err'; m.textContent = err.code === 'auth/popup-closed-by-user' ? '로그인 창이 닫혔습니다. 다시 시도하세요.' : (err.code === 'auth/popup-blocked' ? '팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 눌러 주세요.' : '로그인 실패: ' + err.code); }
 });
@@ -425,7 +509,7 @@ async function loadStudent(user) {
   const email = (user.email || '').toLowerCase();
   const claim = JSON.parse(sessionStorage.getItem('narae_claim') || 'null');
   let mine = null;
-  try { const snap = await fsm.getDocs(fsm.query(fsm.collection(db, COL), fsm.where('email', '==', email))); if (!snap.empty) mine = { _id: snap.docs[0].id, ...snap.docs[0].data() }; } catch (e) {}
+  try { const snap = await fsm.getDocs(fsm.query(fsm.collection(db, COL), fsm.where(email.endsWith(CODE_DOMAIN) ? 'codeEmail' : 'email', '==', email))); if (!snap.empty) mine = { _id: snap.docs[0].id, ...snap.docs[0].data() }; } catch (e) {}
   loading(false);
   const fail = async msg => { await au.signOut(auth); show('landing'); const m = $('#smsg'); m.className = 'msg err'; m.innerHTML = msg; };
   if (!mine) return fail(`<b>${esc(email)}</b> 계정으로 등록된 보고서가 없습니다.<br>클래스룸에서 이 과제를 받은 구글 계정으로 다시 로그인하세요. 계정이 기억나지 않으면 담당 선생님께 문의하세요.`);
@@ -438,7 +522,7 @@ async function loadStudent(user) {
 function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
-    ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · 로그인: ${esc(auth.currentUser.email)}</div>`
+    ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
     : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
   $('#student').innerHTML = renderPaper(MINE, { edit: true, top }) +
     `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
@@ -452,7 +536,7 @@ function renderEditor() {
   $('#saveBtn').onclick = save;
   $('#pvBtn').onclick = () => { const w = window.open('', '_blank'); w.document.write(`<html><head><title>미리보기</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">${document.querySelector('style').outerHTML}</head><body style="padding:16px">${renderPaper({ ...MINE, ...collect() })}</body></html>`); w.document.close(); };
 }
-function autoGrow() { document.querySelectorAll('#student textarea').forEach(t => { const f = () => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 2, 120) + 'px'; }; f(); t.addEventListener('input', f); }); }
+function autoGrow(root = $('#student')) { root.querySelectorAll('textarea').forEach(t => { const f = () => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 2, 120) + 'px'; }; f(); t.addEventListener('input', f); }); }
 function collect() {
   const v = id => ($('#' + id)?.value || '').replace(/\r/g, '').trim();
   return {
@@ -487,6 +571,7 @@ au.onAuthStateChanged(auth, user => {
   const email = (user.email || '').toLowerCase();
   $('#logoutBtn').classList.remove('hidden');
   if (ADMINS.includes(email)) { $('#whoText').textContent = '교사 열람 중'; loadTeacher(); }
+  else if (email.endsWith(CODE_DOMAIN)) { $('#whoText').textContent = '학생(개인 코드)'; loadStudent(user); }
   else if (user.providerData.some(p => p.providerId === 'google.com')) { $('#whoText').textContent = email; loadStudent(user); }
   else au.signOut(auth);
 });
