@@ -42,7 +42,8 @@ header.top button{background:rgba(255,255,255,.14);color:#fff;border:0;border-ra
 .tools input,.tools select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff}
 .tools .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .tools .chk{display:flex;gap:14px;font-size:13px;color:var(--sub)}
-.tools .chk label{display:flex;align-items:center;gap:5px}
+.tools .chk label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tools .chk input{width:auto;margin:0}
 .count{font-size:12px;color:var(--muted)}
 #list{overflow:auto;flex:1}
 .item{padding:11px 16px;border-bottom:1px solid #f0f2f5;cursor:pointer}
@@ -187,7 +188,7 @@ const app = initializeApp({
   storageBucket: 'project-1b074.firebasestorage.app',
   messagingSenderId: '621182089213',
   appId: '1:621182089213:web:57863be4ba07dd8cf40b94'
-});
+}, 'narae'); // 결석신고 사이트와 로그인 상태를 분리
 const db = fsm.getFirestore(app);
 const auth = au.getAuth(app);
 const TEACHER_EMAIL = 'narae-teacher@yangji-hs.invalid';
