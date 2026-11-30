@@ -192,7 +192,7 @@ mark{background:#ffe680;border-radius:2px}
         <select id="fadv"><option value="">전체 지도교사</option></select>
       </div>
       <div class="row">
-        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="nodup">중복 계정 제외</option></select>
+        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="staff">교사 계정만</option><option value="nostaff">교사 계정 제외</option><option value="nodup">중복 계정 제외</option></select>
         <select id="fsort"><option value="sid">학번순</option><option value="name">이름순</option><option value="fill">작성률 낮은순</option><option value="updated">최근 수정순</option></select>
       </div>
       <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label><label><input type="checkbox" id="fnofb"> 피드백 안 단 학생만</label></div>
@@ -370,17 +370,27 @@ function qTable(i, x, edit, q, fbHtml = '') {
 }
 
 /* ===== 교사 ===== */
+// 지도교사 이름 정리: '김서은T', '김서은 선생님', '서은쌤', '성우경(오타)' 등을 한 사람으로
+const ADV_ALIAS = { '성우경': '성유경' };
+let KNOWN_ADV = [];
+function normAdv(a) {
+  let s = String(a || '').replace(/\s+/g, '').replace(/(선생님|쌤|샘|T|t)$/, '');
+  if (ADV_ALIAS[s]) s = ADV_ALIAS[s];
+  if (s.length === 2) { const f = KNOWN_ADV.filter(k => k.length === 3 && k.endsWith(s)); if (f.length === 1) s = f[0]; }
+  return s;
+}
 let DATA = [], CUR = null;
 async function loadTeacher() {
   loading(true);
   try {
     const snap = await fsm.getDocs(fsm.collection(db, COL));
     DATA = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
+    KNOWN_ADV = [...new Set(DATA.map(r => normAdv(r.advisor)).filter(s => s.length >= 3))];
     DATA.forEach(prepRow);
     $('#codeSheet').onclick = printCodes;
     const classes = [...new Set(DATA.map(r => r.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', {numeric: true}));
     $('#fcls').innerHTML = '<option value="">전체 반</option>' + classes.map(c => `<option value="${c}">${c.replace('-', '학년 ')}반</option>`).join('') + '<option value="__none">학번 미기재</option>';
-    const advs = [...new Set(DATA.map(r => (r.advisor || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+    const advs = [...new Set(DATA.map(r => r._adv).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     $('#fadv').innerHTML = '<option value="">전체 지도교사</option>' + advs.map(a => `<option>${esc(a)}</option>`).join('');
     show('teacher'); renderList();
     const h = decodeURIComponent(location.hash.slice(1)); if (h) openDoc(h);
@@ -389,8 +399,8 @@ async function loadTeacher() {
 }
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
-  let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || (r.advisor || '').trim() === a)
-    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
+  let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || r._adv === a)
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -399,9 +409,9 @@ function filtered() {
 }
 function renderList() {
   const rs = filtered();
-  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
+  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.status === 'pending' ? '<span class="tag pend">미제출</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? '<span class="tag pend">미제출</span>' : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -463,7 +473,7 @@ async function delFb(r, fid) {
   await batch.commit();
   r.fbCount = Math.max(0, (r.fbCount || 1) - 1); await refreshDoc(r);
 }
-function prepRow(r) { r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); return r; }
+function prepRow(r) { r._adv = normAdv(r.advisor); r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); return r; }
 function wireEdit(root, onDirty) {
   autoGrow(root);
   root.oninput = e => { if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); onDirty && onDirty(); };
