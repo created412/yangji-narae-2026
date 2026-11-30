@@ -192,6 +192,7 @@ mark{background:#ffe680;border-radius:2px}
         <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="staff">교사 계정만</option><option value="nostaff">교사 계정 제외</option><option value="nodup">중복 계정 제외</option></select>
         <select id="fsort"><option value="sid">학번순</option><option value="name">이름순</option><option value="fill">작성률 낮은순</option><option value="updated">최근 수정순</option></select>
       </div>
+      <div class="row"><select id="ftrack"><option value="">관리 상태 전체</option><option value="제출예정">제출예정</option><option value="자퇴">자퇴</option><option value="전학">전학</option><option value="참여안함">참여 안 함</option><option value="__none">관리 상태 미지정</option><option value="__active">자퇴·전학·참여안함 제외</option></select><select id="fsrc"><option value="">자료 출처 전체</option><option value="classroom">클래스룸에서 가져옴</option><option value="roster">명렬표로 추가(빈 양식)</option></select></div>
       <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label><label><input type="checkbox" id="fnofb"> 피드백 안 단 학생만</label></div>
       <div class="count" id="count"></div>
     </div>
@@ -314,6 +315,7 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
       <span class="prog">작성 <b>${fi.f}/${fi.n}칸</b><span class="pb"><i style="width:${fi.pct}%"></i></span></span>
       ${r.status === 'pending' ? '<span class="tag pend">클래스룸 미제출</span>' : `<span class="tag edited" style="background:#eef2f9;color:#2f5bd3">클래스룸 제출${r.via ? ' (' + esc(r.via) + ')' : ''}</span>`}
       ${r.dupOf ? `<span class="tag empty">같은 학생의 다른 계정으로 보임: ${esc(r.dupOf)}</span>` : ''}
+      ${r.track ? `<span class="tag" style="${{'제출예정':'background:#fff6e5;color:#8a5a00'}[r.track] || 'background:#eceff4;color:#6b7385'}">관리 상태: ${esc(r.track === '참여안함' ? '참여 안 함' : r.track)}</span>` : ''}
       ${r.editCount > 0 ? `<span class="tag edited">학생 수정 ${r.editCount}회 · ${fmtTime(r.updatedAt)}</span>` : ''}
       ${r.tEditCount > 0 ? `<span class="tag pend">교사 수정 ${r.tEditCount}회 · ${fmtTime(r.tUpdatedAt)}</span>` : ''}
     </div>
@@ -367,6 +369,15 @@ function qTable(i, x, edit, q, fbHtml = '') {
 }
 
 /* ===== 교사 ===== */
+const TRACKS = ['제출예정', '자퇴', '전학', '참여안함'];
+const TRACK_STYLE = { '제출예정': 'background:#fff6e5;color:#8a5a00', '자퇴': 'background:#eceff4;color:#6b7385;text-decoration:line-through', '전학': 'background:#eceff4;color:#6b7385', '참여안함': 'background:#eceff4;color:#6b7385' };
+const trackLabel = t => t === '참여안함' ? '참여 안 함' : t;
+const trackTag = t => t ? `<span class="tag" style="${TRACK_STYLE[t] || ''}">${esc(trackLabel(t))}</span>` : '';
+function trackOk(r) { const v = $('#ftrack').value; if (!v) return true; if (v === '__none') return !r.track; if (v === '__active') return !['자퇴', '전학', '참여안함'].includes(r.track); return r.track === v; }
+async function setTrack(r, v) {
+  try { await fsm.updateDoc(fsm.doc(db, COL, r._id), { track: v, trackAt: fsm.serverTimestamp(), trackBy: localStorage.getItem('narae_tname') || '교사' }); r.track = v; renderList(); const sc = $('#reader').scrollTop; openDoc(r._id); $('#reader').scrollTop = sc; }
+  catch (e) { alert('저장 실패: ' + (e.code || e.message)); }
+}
 // 지도교사 이름 정리: '김서은T', '김서은 선생님', '서은쌤', '성우경(오타)' 등을 한 사람으로
 const ADV_ALIAS = { '성우경': '성유경' };
 let KNOWN_ADV = [];
@@ -397,7 +408,7 @@ async function loadTeacher() {
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
   let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || r._adv === a)
-    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && trackOk(r) && (!$('#fsrc').value || ($('#fsrc').value === 'roster' ? r.source === 'roster' : r.source !== 'roster')) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -406,9 +417,9 @@ function filtered() {
 }
 function renderList() {
   const rs = filtered();
-  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
+  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}, 제출예정 ${DATA.filter(r => r.track === '제출예정').length}, 자퇴 ${DATA.filter(r => r.track === '자퇴').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? '<span class="tag pend">미제출</span>' : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? '<span class="tag pend">미제출</span>' : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${trackTag(r.track)}${r.source === 'roster' ? '<span class="tag" style="background:#eef2f9;color:#2f5bd3">빈 양식</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -419,11 +430,13 @@ function openDoc(id) {
   $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(), fb: FBC[r._id] || [],
     top: `<div class="doc-actions"><button class="btn primary" style="width:auto;padding:8px 14px;font-size:14px" id="tEditBtn">✏️ 교사 수정</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
     bottom: `<div class="hist">클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
+      <div style="margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#1f2633;font-size:14.5px"><b>관리 상태</b><select id="trackSel" style="padding:7px 10px;border:1px solid #d9dee7;border-radius:8px;font-size:14px"><option value="">(지정 안 함)</option>${TRACKS.map(t => `<option value="${t}" ${r.track === t ? 'selected' : ''}>${trackLabel(t)}</option>`).join('')}</select><span class="note" style="margin:0">${r.source === 'roster' ? '명렬표로 추가한 학생 (클래스룸 자료 없음, 빈 양식)' : ''}</span></div>
       <button class="btn ghost" id="histBtn">수정 기록 보기</button><button class="btn ghost" id="emailBtn">등록 구글 계정 변경</button><div id="histBox"></div></div>` });
   $('#reader').scrollTop = 0;
   $('#copyLink').onclick = () => navigator.clipboard.writeText(location.href);
   $('#emailBtn').onclick = () => changeEmail(r);
   $('#histBtn').onclick = () => showHistory(r);
+  $('#trackSel').onchange = e => setTrack(r, e.target.value);
   $('#tEditBtn').onclick = () => teacherEdit(r);
   renderFbPanel(r);
 }
@@ -562,7 +575,7 @@ async function showHistory(r) {
   });
 }
 $('#list').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) openDoc(it.dataset.id); });
-['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide', 'fnofb'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
+['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide', 'fnofb', 'ftrack', 'fsrc'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
 $('#teacherForm').addEventListener('submit', async e => {
   e.preventDefault(); $('#tmsg').textContent = '';
   try { loading(true); await au.setPersistence(auth, au.browserLocalPersistence); await au.signInWithEmailAndPassword(auth, TEACHER_EMAIL, $('#tpw').value); }
@@ -610,6 +623,7 @@ async function loadStudent(user) {
     const okId = !mine.sid || mine.sid === claim.sid, okNm = (mine.name || '').replace(/\s+/g, '') === claim.nm;
     if (!okId || !okNm) return fail(`입력한 학번·이름이 ${email.endsWith(CODE_DOMAIN) ? '이 개인 코드' : '이 구글 계정(' + esc(email) + ')'}의 보고서와 다릅니다.<br>본인 학번과 이름을 정확히 입력하세요. 정보가 틀렸다면 담당 선생님께 문의하세요.`);
   }
+  if (['자퇴', '전학', '참여안함'].includes(mine.track)) return fail(`${esc(mine.name)} 학생은 '${esc(mine.track === '참여안함' ? '참여 안 함' : mine.track)}'(으)로 처리되어 있어 작성할 수 없습니다. 잘못된 경우 선생님께 문의하세요.`);
   MINE = mine;
   try { const fs_ = await fsm.getDocs(fsm.query(fsm.collection(db, COL, mine._id, 'feedback'), fsm.where('visibility', '==', 'student'))); MINE_FB = fs_.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0)); } catch (e) { MINE_FB = []; }
   renderEditor(); show('student');
@@ -618,7 +632,7 @@ function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
-    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
+    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
   $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
     `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
