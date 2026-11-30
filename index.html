@@ -512,10 +512,11 @@ async function loadStudent(user) {
   try { const snap = await fsm.getDocs(fsm.query(fsm.collection(db, COL), fsm.where(email.endsWith(CODE_DOMAIN) ? 'codeEmail' : 'email', '==', email))); if (!snap.empty) mine = { _id: snap.docs[0].id, ...snap.docs[0].data() }; } catch (e) {}
   loading(false);
   const fail = async msg => { await au.signOut(auth); show('landing'); const m = $('#smsg'); m.className = 'msg err'; m.innerHTML = msg; };
+  if (!mine && email.endsWith(CODE_DOMAIN)) return fail('이 개인 코드는 더 이상 쓸 수 없습니다(재발급됨). 선생님께 새 코드를 받으세요.');
   if (!mine) return fail(`<b>${esc(email)}</b> 계정으로 등록된 보고서가 없습니다.<br>클래스룸에서 이 과제를 받은 구글 계정으로 다시 로그인하세요. 계정이 기억나지 않으면 담당 선생님께 문의하세요.`);
   if (claim) {
     const okId = !mine.sid || mine.sid === claim.sid, okNm = (mine.name || '').replace(/\s+/g, '') === claim.nm;
-    if (!okId || !okNm) return fail(`입력한 학번·이름이 이 구글 계정(${esc(email)})의 보고서와 다릅니다.<br>본인 학번과 이름을 정확히 입력하세요. 정보가 틀렸다면 담당 선생님께 문의하세요.`);
+    if (!okId || !okNm) return fail(`입력한 학번·이름이 ${email.endsWith(CODE_DOMAIN) ? '이 개인 코드' : '이 구글 계정(' + esc(email) + ')'}의 보고서와 다릅니다.<br>본인 학번과 이름을 정확히 입력하세요. 정보가 틀렸다면 담당 선생님께 문의하세요.`);
   }
   MINE = mine; renderEditor(); show('student');
 }
