@@ -429,7 +429,7 @@ function openDoc(id) {
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(), fb: FBC[r._id] || [],
     top: `<div class="doc-actions"><button class="btn primary" style="width:auto;padding:8px 14px;font-size:14px" id="tEditBtn">✏️ 교사 수정</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
-    bottom: `<div class="hist">클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
+    bottom: `<div class="hist">${r.source === 'roster' ? '명렬표로 추가 · 클래스룸 자료 없음' : `클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}`}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
       <div style="margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#1f2633;font-size:14.5px"><b>관리 상태</b><select id="trackSel" style="padding:7px 10px;border:1px solid #d9dee7;border-radius:8px;font-size:14px"><option value="">(지정 안 함)</option>${TRACKS.map(t => `<option value="${t}" ${r.track === t ? 'selected' : ''}>${trackLabel(t)}</option>`).join('')}</select><span class="note" style="margin:0">${r.source === 'roster' ? '명렬표로 추가한 학생 (클래스룸 자료 없음, 빈 양식)' : ''}</span></div>
       <button class="btn ghost" id="histBtn">수정 기록 보기</button><button class="btn ghost" id="emailBtn">등록 구글 계정 변경</button><div id="histBox"></div></div>` });
   $('#reader').scrollTop = 0;
