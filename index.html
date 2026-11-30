@@ -106,6 +106,21 @@ details.guide ol,details.guide ul{margin:4px 0;padding-left:20px}
 .extra-sec h3{font-size:15px;color:var(--sub);margin:0 0 8px}
 .imgs img{max-width:100%;border-radius:8px;border:1px solid var(--line);margin:6px 0}
 mark{background:#ffe680;border-radius:2px}
+.fbnote{margin-top:8px;background:#fff4f0;border:1px solid #f6c9b8;border-left:4px solid #e8663d;border-radius:8px;padding:8px 11px;font-size:14px;line-height:1.6;color:#5a2a17;white-space:pre-wrap}
+.fbnote b{color:#b0401a}
+.fbnote .meta{font-size:12px;color:#a06a55;margin-left:6px}
+.fbwrap{margin:-8px 0 18px}
+.fbpanel{max-width:860px;margin:16px auto 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 24px}
+.fbpanel h3{margin:0 0 6px;font-size:16px}
+.fbitem{border-bottom:1px solid #f0f2f5;padding:10px 0;font-size:14.5px;line-height:1.6}
+.fbitem .meta{font-size:12.5px;color:var(--muted);margin-bottom:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fbitem .txt{white-space:pre-wrap}
+.fbitem button{background:none;border:0;color:var(--warn);font-size:12.5px;margin-left:auto}
+.fbform{display:grid;gap:8px;margin-top:14px}
+.fbform textarea{width:100%;min-height:90px;border:1px solid #d9dee7;border-radius:8px;padding:9px 11px;font-size:15px;line-height:1.6}
+.fbform .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.fbform select,.fbform input[type=text]{padding:8px 10px;border:1px solid #d9dee7;border-radius:8px;font-size:14px}
+.tag.fb{background:#fff0ea;color:#b0401a}
 .hist{margin-top:28px;padding-top:14px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--sub)}
 .hist button{margin:4px 6px 0 0}
 .banner{background:var(--amber-soft);border:1px solid #f5d9a8;color:#7a4b00;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:14px;line-height:1.6}
@@ -180,7 +195,7 @@ mark{background:#ffe680;border-radius:2px}
         <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="nodup">중복 계정 제외</option></select>
         <select id="fsort"><option value="sid">학번순</option><option value="name">이름순</option><option value="fill">작성률 낮은순</option><option value="updated">최근 수정순</option></select>
       </div>
-      <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label></div>
+      <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label><label><input type="checkbox" id="fnofb"> 피드백 안 단 학생만</label></div>
       <div class="count" id="count"></div>
       <button type="button" class="btn ghost" id="codeSheet" style="font-size:13px;padding:7px 10px">🖨 개인 코드표 인쇄 (현재 목록)</button>
     </div>
@@ -277,7 +292,14 @@ function hl(html, q) {
   return ws.length ? html.replace(new RegExp(`(${ws.join('|')})`, 'gi'), '<mark>$1</mark>') : html;
 }
 // edit=true면 입력칸, false면 읽기 화면. 둘 다 원본 양식과 같은 순서·문구.
-function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = false } = {}) {
+const FB_SECTIONS = [['all', '전체'], ['cover', '표지 (진로희망·탐구주제·지도교사)'], ['ws', '창체를 조각하다 활동'], ['qtopic', '주제'], ['q1', '질문 1'], ['q2', '질문 2'], ['q3', '질문 3'], ['q4', '질문 4'], ['rtopic', '보고서 주제'], ['intro', '서론'], ['body', '본론'], ['conc', '결론'], ['refs', '참고문헌']];
+const secLabel = k => (FB_SECTIONS.find(s => s[0] === k) || [k, k.replace(/^q(\d+)$/, '질문 $1')])[1];
+function fbNotes(fb, key) {
+  return (fb || []).filter(f => f.section === key).map(f => `<div class="fbnote">💬 <b>${esc(f.by || '교사')} 선생님</b><span class="meta">${fmtTime(f.at)}${f.visibility === 'teacher' ? ' · 교사만 보기' : ''}</span>\n${esc(f.text)}</div>`).join('');
+}
+function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = false, fb = [] } = {}) {
+  const fbFor = key => fbNotes(fb, key);
+  const fbBlock = key => { const h = fbFor(key); return h ? `<div class="fbwrap">${h}</div>` : ''; };
   const rp = r.report || {}, ws = r.ws || {};
   const cell = (id, val, { area = false, rows = 6, hint = '' } = {}) => {
     const h = hint ? `<div class="hint">${esc(hint)}</div>` : '';
@@ -298,6 +320,7 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
       ${r.editCount > 0 ? `<span class="tag edited">학생 수정 ${r.editCount}회 · ${fmtTime(r.updatedAt)}</span>` : ''}
       ${r.tEditCount > 0 ? `<span class="tag pend">교사 수정 ${r.tEditCount}회 · ${fmtTime(r.tUpdatedAt)}</span>` : ''}
     </div>
+    ${fbBlock('all')}
     <div class="tbl">
       ${editId ? row('학 번', `<input id="e_sid" value="${esc(r.sid || '')}" maxlength="5" inputmode="numeric" placeholder="5자리 학번">`) : row('학 번', esc(r.sid || '-'), ' locked')}
       ${editId ? row('이 름', `<input id="e_name" value="${esc(r.name || '')}">`) : row('이 름', esc(r.name), ' locked')}
@@ -305,6 +328,7 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
       ${row('탐구주제', cell('e_topic', r.topic))}
       ${row('지도교사', cell('e_advisor', r.advisor))}
     </div>
+    ${fbBlock('cover')}
     <details class="guide"><summary>📋 양지나래 프로젝트 보고서 작성 안내</summary><div class="gbody">${GUIDE}</div></details>
     <details class="guide"><summary>💡 양지나래 프로젝트 주제 선정 도움자료</summary><div class="gbody">${TOPIC_HTML}</div></details>
     <div class="tbl">
@@ -313,19 +337,21 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
       ${row('희망전공/관심분야', cell('e_major', ws.major))}
       ${row('생각해본 심화<br>활동 주제', cell('e_theme', ws.theme))}
     </div>
+    ${fbBlock('ws')}
     <details class="guide"><summary>🧩 활동 구조 · 예시 자료 · 질문 조각 모음 (참고)</summary><div class="gbody">${CHANGCHE_HTML}</div></details>
     <div class="tbl">${row('주제', cell('e_qtopic', r.qtopic))}</div>
+    ${fbBlock('qtopic')}
     <p class="note-free">※ 빈 칸은 자유롭게 사용 가능! 페이지 수 늘어나도 괜찮음!</p>
-    <div id="qwrap">${qs.map((x, i) => qTable(i, x, edit, q)).join('')}</div>
+    <div id="qwrap">${qs.map((x, i) => qTable(i, x, edit, q, fbFor('q' + (i + 1)))).join('')}</div>
     ${edit ? `<div class="qadd"><button type="button" class="btn ghost" id="addQ">+ 질문 추가</button><span class="note" style="margin:0">질문은 최대 12개</span></div>` : ''}
     <div class="tbl">
       <div class="cap req">[필수] 창조활동 프로젝트 보고서</div>
       ${row('구분', '<b>내용</b>')}
-      ${row('주제', cell('e_rtopic', rp.topic))}
-      ${row('탐구 동기 및<br>주제 선정 이유<small>(서론)</small>', cell('e_intro', rp.intro, { area: true, rows: 7, hint: HINT_INTRO }))}
-      ${row('탐구 내용<small>(본론)</small>', cell('e_body', rp.body, { area: true, rows: 16, hint: HINT_BODY }))}
-      ${row('탐구활동 결과 및<br>배운 점<small>(결론)</small>', cell('e_conc', rp.conclusion, { area: true, rows: 7, hint: HINT_CONC }))}
-      ${row('참고문헌', cell('e_refs', rp.refs, { area: true, rows: 4 }))}
+      ${row('주제', cell('e_rtopic', rp.topic) + fbFor('rtopic'))}
+      ${row('탐구 동기 및<br>주제 선정 이유<small>(서론)</small>', cell('e_intro', rp.intro, { area: true, rows: 7, hint: HINT_INTRO }) + fbFor('intro'))}
+      ${row('탐구 내용<small>(본론)</small>', cell('e_body', rp.body, { area: true, rows: 16, hint: HINT_BODY }) + fbFor('body'))}
+      ${row('탐구활동 결과 및<br>배운 점<small>(결론)</small>', cell('e_conc', rp.conclusion, { area: true, rows: 7, hint: HINT_CONC }) + fbFor('conc'))}
+      ${row('참고문헌', cell('e_refs', rp.refs, { area: true, rows: 4 }) + fbFor('refs'))}
     </div>
     ${(edit || (r.extra || '').trim()) ? `<div class="extra-sec"><h3>기타 작성 내용 (원본 양식 밖에 쓴 내용)</h3>${edit ? `<div class="v"><textarea id="e_extra" rows="4" placeholder="양식 칸에 들어가지 않는 내용이 있으면 여기에">${esc(r.extra || '')}</textarea></div>` : prose(r.extra, q)}</div>` : ''}
     ${(r.images || []).length ? `<div class="extra-sec imgs"><h3>첨부 이미지</h3>${r.images.map(s => `<img src="${esc(s)}" loading="lazy">`).join('')}</div>` : ''}
@@ -333,13 +359,13 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
     ${bottom}
   </div>`;
 }
-function qTable(i, x, edit, q) {
+function qTable(i, x, edit, q, fbHtml = '') {
   const v = (cls, val, area) => edit
     ? (area ? `<textarea class="${cls}${String(val||'').trim() ? '' : ' empty-in'}" rows="7" placeholder="여기에 작성하세요">${esc(val || '')}</textarea>` : `<input class="${cls}${String(val||'').trim() ? '' : ' empty-in'}" value="${esc(val || '')}" placeholder="여기에 작성하세요">`)
     : prose(val, q);
   return `<div class="tbl qt">
     <div class="r"><div class="l qn">질문 ${i + 1}</div><div class="v">${v('qq', x.q, false)}</div></div>
-    <div class="r"><div class="l">탐구내용</div><div class="v">${v('qa_', x.a, true)}${edit && i >= MIN_Q ? '<button type="button" class="qdel">이 질문 삭제</button>' : ''}</div></div>
+    <div class="r"><div class="l">탐구내용</div><div class="v">${v('qa_', x.a, true)}${fbHtml}${edit && i >= MIN_Q ? '<button type="button" class="qdel">이 질문 삭제</button>' : ''}</div></div>
   </div>`;
 }
 
@@ -364,7 +390,7 @@ async function loadTeacher() {
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
   let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || (r.advisor || '').trim() === a)
-    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty)
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -375,7 +401,7 @@ function renderList() {
   const rs = filtered();
   $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.status === 'pending' ? '<span class="tag pend">미제출</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.status === 'pending' ? '<span class="tag pend">미제출</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -383,7 +409,7 @@ function openDoc(id) {
   const r = DATA.find(x => x._id === id); if (!r) return;
   CUR = id; history.replaceState(null, '', '#' + id);
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('on', e.dataset.id === id));
-  $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(),
+  $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(), fb: FBC[r._id] || [],
     top: `<div class="doc-actions"><button class="btn primary" style="width:auto;padding:8px 14px;font-size:14px" id="tEditBtn">✏️ 교사 수정</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
     bottom: `<div class="hist">클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
       <div style="margin:8px 0 4px;font-size:15px;color:#1f2633">개인 코드 <b style="font-size:19px;letter-spacing:2px;font-family:ui-monospace,Consolas,monospace;margin:0 8px">${r.pin ? esc(fmtPin(r.pin)) : '없음'}</b><button class="btn ghost" id="pinBtn">${r.pin ? '코드 재발급' : '코드 발급'}</button></div>
@@ -394,6 +420,48 @@ function openDoc(id) {
   $('#histBtn').onclick = () => showHistory(r);
   $('#tEditBtn').onclick = () => teacherEdit(r);
   $('#pinBtn').onclick = () => reissue(r);
+  renderFbPanel(r);
+}
+const FBC = {};
+async function loadFb(id) {
+  const s = await fsm.getDocs(fsm.collection(db, COL, id, 'feedback'));
+  FBC[id] = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
+  return FBC[id];
+}
+function renderFbPanel(r) {
+  const list = FBC[r._id];
+  const qn = Math.max(4, (r.questions || []).length);
+  const secs = [...FB_SECTIONS.filter(s => !/^q\d+$/.test(s[0]) && !['rtopic', 'intro', 'body', 'conc', 'refs'].includes(s[0])), ...Array.from({ length: qn }, (_, i) => ['q' + (i + 1), '질문 ' + (i + 1)]), ...FB_SECTIONS.filter(s => ['rtopic', 'intro', 'body', 'conc', 'refs'].includes(s[0]))];
+  const item = f => `<div class="fbitem"><div class="meta"><span class="tag fb">${esc(secLabel(f.section))}</span><b style="color:#1f2633">${esc(f.by || '교사')} 선생님</b>${fmtTime(f.at)}${f.visibility === 'teacher' ? '<span class="tag pend">교사만 보기</span>' : '<span class="tag edited">학생 공개</span>'}<button data-del="${f.id}">삭제</button></div><div class="txt">${esc(f.text)}</div></div>`;
+  $('#reader').insertAdjacentHTML('beforeend', `<div class="fbpanel" id="fbPanel"><h3>💬 피드백${list ? ' ' + list.length + '개' : ''}</h3><div class="note" style="margin:0 0 6px">‘학생에게 공개’한 피드백은 학생이 로그인하면 해당 칸 바로 아래에 주황색 상자로 보입니다. ‘교사만 보기’는 선생님들끼리만 봅니다.</div>
+    <div id="fbList">${list ? (list.length ? list.map(item).join('') : '<p class="note">아직 피드백이 없습니다.</p>') : '<p class="note">불러오는 중…</p>'}</div>
+    <div class="fbform"><div class="row2"><select id="fbSec">${secs.map(s => `<option value="${s[0]}">${esc(s[1])}</option>`).join('')}</select><input type="text" id="fbBy" placeholder="교사 이름" value="${esc(localStorage.getItem('narae_tname') || '')}" style="width:140px"><label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="fbPub" checked> 학생에게 공개</label></div>
+    <textarea id="fbText" placeholder="피드백을 입력하세요 (예: 본론에 근거 자료의 출처를 밝혀 주세요)"></textarea>
+    <div class="row2"><button class="btn primary" style="width:auto;padding:9px 18px" id="fbAdd">피드백 남기기</button><span id="fbSt" class="note" style="margin:0"></span></div></div></div>`);
+  $('#fbAdd').onclick = () => addFb(r);
+  $('#fbList').onclick = e => { const id = e.target.dataset?.del; if (id) delFb(r, id); };
+  if (!list) loadFb(r._id).then(() => { if (CUR === r._id && !$('#tSave')) { const sc = $('#reader').scrollTop; openDoc(r._id); $('#reader').scrollTop = sc; } }).catch(() => { const b = $('#fbList'); if (b) b.innerHTML = '<p class="note">피드백을 불러오지 못했습니다.</p>'; });
+}
+async function refreshDoc(r) { await loadFb(r._id); renderList(); const sc = $('#reader').scrollTop; openDoc(r._id); $('#reader').scrollTop = sc; }
+async function addFb(r) {
+  const text = $('#fbText').value.trim(); if (!text) { $('#fbSt').textContent = '내용을 입력하세요.'; return; }
+  const by = $('#fbBy').value.trim() || '교사'; localStorage.setItem('narae_tname', by);
+  $('#fbAdd').disabled = true; $('#fbSt').textContent = '저장 중…';
+  try {
+    const batch = fsm.writeBatch(db);
+    batch.set(fsm.doc(fsm.collection(db, COL, r._id, 'feedback')), { text, by, section: $('#fbSec').value, visibility: $('#fbPub').checked ? 'student' : 'teacher', at: fsm.serverTimestamp() });
+    batch.update(fsm.doc(db, COL, r._id), { fbCount: fsm.increment(1), fbAt: fsm.serverTimestamp() });
+    await batch.commit();
+    r.fbCount = (r.fbCount || 0) + 1; await refreshDoc(r);
+  } catch (e) { $('#fbSt').textContent = '저장 실패: ' + (e.code || e.message); $('#fbAdd').disabled = false; }
+}
+async function delFb(r, fid) {
+  if (!confirm('이 피드백을 삭제할까요?')) return;
+  const batch = fsm.writeBatch(db);
+  batch.delete(fsm.doc(db, COL, r._id, 'feedback', fid));
+  batch.update(fsm.doc(db, COL, r._id), { fbCount: fsm.increment(-1) });
+  await batch.commit();
+  r.fbCount = Math.max(0, (r.fbCount || 1) - 1); await refreshDoc(r);
 }
 function prepRow(r) { r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); return r; }
 function wireEdit(root, onDirty) {
@@ -407,7 +475,7 @@ function wireEdit(root, onDirty) {
 let TDIRTY = false;
 function teacherEdit(r) {
   TDIRTY = false;
-  $('#reader').innerHTML = renderPaper(r, { edit: true, editId: true, top: `<div class="banner">✏️ <b>교사 수정 모드</b> · ${esc(r.sid)} ${esc(r.name)} · 저장하면 직전 내용이 ‘수정 기록’에 남습니다.</div>` }) +
+  $('#reader').innerHTML = renderPaper(r, { edit: true, editId: true, fb: FBC[r._id] || [], top: `<div class="banner">✏️ <b>교사 수정 모드</b> · ${esc(r.sid)} ${esc(r.name)} · 저장하면 직전 내용이 ‘수정 기록’에 남습니다.</div>` }) +
     `<div class="savebar"><input id="tName" placeholder="수정한 교사 이름(선택)" style="padding:9px 10px;border:1px solid #d9dee7;border-radius:8px;width:180px;font-size:14px"><span class="st" id="tSt">변경 없음</span><button class="btn ghost" id="tCancel">취소</button><button class="btn primary" id="tSave">저장</button></div>`;
   $('#reader').scrollTop = 0;
   wireEdit($('#reader'), () => { TDIRTY = true; $('#tSt').textContent = '저장하지 않은 변경 있음'; });
@@ -436,7 +504,7 @@ async function teacherSave(r) {
 }
 const issuerAuth = au.initializeAuth(initializeApp(app.options, 'narae-issuer'), { persistence: au.inMemoryPersistence });
 async function reissue(r) {
-  if (!confirm(`${r.sid} ${r.name} 학생의 개인 코드를 ${r.pin ? '새로 바까요?\n이전 코드는 바로 쓸 수 없게 됩니다.' : '발급할까요?'}`)) return;
+  if (!confirm(`${r.sid} ${r.name} 학생의 개인 코드를 ${r.pin ? '새로 바꿀까요?\n이전 코드는 바로 쓸 수 없게 됩니다.' : '발급할까요?'}`)) return;
   const A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   for (let i = 0; i < 5; i++) {
     const code = Array.from(crypto.getRandomValues(new Uint32Array(8)), x => A[x % A.length]).join('');
@@ -475,7 +543,7 @@ async function showHistory(r) {
   });
 }
 $('#list').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) openDoc(it.dataset.id); });
-['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
+['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide', 'fnofb'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
 $('#teacherForm').addEventListener('submit', async e => {
   e.preventDefault(); $('#tmsg').textContent = '';
   try { loading(true); await au.setPersistence(auth, au.browserLocalPersistence); await au.signInWithEmailAndPassword(auth, TEACHER_EMAIL, $('#tpw').value); }
@@ -483,7 +551,7 @@ $('#teacherForm').addEventListener('submit', async e => {
 });
 
 /* ===== 학생 ===== */
-let MINE = null, DIRTY = false;
+let MINE = null, DIRTY = false, MINE_FB = [];
 function claimOk() {
   const sid = $('#sid').value.trim(), nm = $('#sname').value.replace(/\s+/g, '');
   const m = $('#smsg'); m.className = 'msg'; m.textContent = '';
@@ -518,14 +586,16 @@ async function loadStudent(user) {
     const okId = !mine.sid || mine.sid === claim.sid, okNm = (mine.name || '').replace(/\s+/g, '') === claim.nm;
     if (!okId || !okNm) return fail(`입력한 학번·이름이 ${email.endsWith(CODE_DOMAIN) ? '이 개인 코드' : '이 구글 계정(' + esc(email) + ')'}의 보고서와 다릅니다.<br>본인 학번과 이름을 정확히 입력하세요. 정보가 틀렸다면 담당 선생님께 문의하세요.`);
   }
-  MINE = mine; renderEditor(); show('student');
+  MINE = mine;
+  try { const fs_ = await fsm.getDocs(fsm.query(fsm.collection(db, COL, mine._id, 'feedback'), fsm.where('visibility', '==', 'student'))); MINE_FB = fs_.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0)); } catch (e) { MINE_FB = []; }
+  renderEditor(); show('student');
 }
 function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
     : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
-  $('#student').innerHTML = renderPaper(MINE, { edit: true, top }) +
+  $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
     `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
   const stu = $('#student');
