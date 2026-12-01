@@ -189,7 +189,7 @@ mark{background:#ffe680;border-radius:2px}
         <select id="fadv"><option value="">전체 지도교사</option></select>
       </div>
       <div class="row">
-        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출</option><option value="dup">중복 의심 계정</option><option value="staff">교사 계정만</option><option value="nostaff">교사 계정 제외</option><option value="nodup">중복 계정 제외</option></select>
+        <select id="fstat"><option value="">제출 상태 전체</option><option value="submitted">클래스룸 제출</option><option value="pending">클래스룸 미제출 (전체)</option><option value="pendwritten">미제출 중 작성함 (제출만 안 누름)</option><option value="pendempty">미제출 중 거의 빈 보고서</option><option value="dup">중복 의심 계정</option><option value="staff">교사 계정만</option><option value="nostaff">교사 계정 제외</option><option value="nodup">중복 계정 제외</option></select>
         <select id="fsort"><option value="sid">학번순</option><option value="name">이름순</option><option value="fill">작성률 낮은순</option><option value="updated">최근 수정순</option></select>
       </div>
       <div class="row"><select id="ftrack"><option value="">관리 상태 전체</option><option value="제출예정">제출예정</option><option value="자퇴">자퇴</option><option value="전학">전학</option><option value="참여안함">참여 안 함</option><option value="__none">관리 상태 미지정</option><option value="__active">자퇴·전학·참여안함 제외</option></select><select id="fsrc"><option value="">자료 출처 전체</option><option value="classroom">클래스룸에서 가져옴</option><option value="roster">명렬표로 추가(빈 양식)</option></select></div>
@@ -408,7 +408,7 @@ async function loadTeacher() {
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
   let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || r._adv === a)
-    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && trackOk(r) && (!$('#fsrc').value || ($('#fsrc').value === 'roster' ? r.source === 'roster' : r.source !== 'roster')) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'pendwritten' ? (r.status === 'pending' && writtenLen(r) >= 300) : st === 'pendempty' ? (r.status === 'pending' && writtenLen(r) < 300 && r.role !== 'teacher') : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && trackOk(r) && (!$('#fsrc').value || ($('#fsrc').value === 'roster' ? r.source === 'roster' : r.source !== 'roster')) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -417,9 +417,9 @@ function filtered() {
 }
 function renderList() {
   const rs = filtered();
-  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}, 제출예정 ${DATA.filter(r => r.track === '제출예정').length}, 자퇴 ${DATA.filter(r => r.track === '자퇴').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
+  $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}, 미제출 중 작성함 ${DATA.filter(r => r.status === 'pending' && writtenLen(r) >= 300).length}, 제출예정 ${DATA.filter(r => r.track === '제출예정').length}, 자퇴 ${DATA.filter(r => r.track === '자퇴').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? '<span class="tag pend">미제출</span>' : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${trackTag(r.track)}${r.source === 'roster' ? '<span class="tag" style="background:#eef2f9;color:#2f5bd3">빈 양식</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? (r.source !== 'roster' && writtenLen(r) >= 300 ? '<span class="tag" style="background:#e7f6ee;color:#1a7f4b">작성함·제출 안 누름</span>' : '<span class="tag pend">미제출</span>') : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${trackTag(r.track)}${r.source === 'roster' ? '<span class="tag" style="background:#eef2f9;color:#2f5bd3">빈 양식</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -429,7 +429,7 @@ function openDoc(id) {
   document.querySelectorAll('.item').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   $('#reader').innerHTML = renderPaper(r, { q: $('#q').value.trim(), fb: FBC[r._id] || [],
     top: `<div class="doc-actions"><button class="btn primary" style="width:auto;padding:8px 14px;font-size:14px" id="tEditBtn">✏️ 교사 수정</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button><button class="btn ghost" id="copyLink">링크 복사</button></div>`,
-    bottom: `<div class="hist">${r.source === 'roster' ? '명렬표로 추가 · 클래스룸 자료 없음' : `클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}`}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
+    bottom: `<div class="hist">${r.note ? `<b style="color:#8a5a00">메모: ${esc(r.note)}</b><br>` : ''}${r.source === 'roster' ? '명렬표로 추가 · 클래스룸 자료 없음' : `클래스룸 계정 ${esc(r.cname)} (${esc(r.email)}) · 원본 파일 ${esc((r.files || []).join(', ') || '없음')}`}${r.submitted ? ' · 제출 ' + esc(r.submitted) : ''}<br>
       <div style="margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#1f2633;font-size:14.5px"><b>관리 상태</b><select id="trackSel" style="padding:7px 10px;border:1px solid #d9dee7;border-radius:8px;font-size:14px"><option value="">(지정 안 함)</option>${TRACKS.map(t => `<option value="${t}" ${r.track === t ? 'selected' : ''}>${trackLabel(t)}</option>`).join('')}</select><span class="note" style="margin:0">${r.source === 'roster' ? '명렬표로 추가한 학생 (클래스룸 자료 없음, 빈 양식)' : ''}</span></div>
       <button class="btn ghost" id="histBtn">수정 기록 보기</button><button class="btn ghost" id="emailBtn">등록 구글 계정 변경</button><div id="histBox"></div></div>` });
   $('#reader').scrollTop = 0;
