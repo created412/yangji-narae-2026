@@ -688,9 +688,9 @@ function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
-    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. 작성 중인 내용은 <b>40초마다 자동 저장</b>됩니다. (학번·이름은 수정 불가)</div>`;
+    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. 작성 중인 내용은 <b>1분 30초마다 자동 저장</b>됩니다. (학번·이름은 수정 불가)</div>`;
   $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
-    `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음 (40초마다 자동 저장)</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
+    `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음 (1분 30초마다 자동 저장)</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
   const stu = $('#student');
   stu.oninput = e => { DIRTY = true; VER++; if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); const f = fillInfo({ ...MINE, ...collect() }); $('#st').textContent = `작성 ${f.f}/${f.n}칸 · 저장하지 않은 변경 있음`; };
@@ -736,7 +736,8 @@ async function save(auto = false) {
   if (btn) btn.disabled = false;
   SAVING = false;
 }
-setInterval(() => { if (MINE && DIRTY && !$('#student').classList.contains('hidden')) save(true); }, 40000);
+const AUTO_SAVE_MS = 90000; // 학생 자동 저장 간격 (1분 30초)
+setInterval(() => { if (MINE && DIRTY && !$('#student').classList.contains('hidden')) save(true); }, AUTO_SAVE_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden && MINE && DIRTY) save(true); });
 window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && MINE && !$('#student').classList.contains('hidden')) { e.preventDefault(); save(); } });
