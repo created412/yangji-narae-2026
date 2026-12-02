@@ -121,6 +121,13 @@ mark{background:#ffe680;border-radius:2px}
 .fbform .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
 .fbform select,.fbform input[type=text]{padding:8px 10px;border:1px solid #d9dee7;border-radius:8px;font-size:14px}
 .tag.fb{background:#fff0ea;color:#b0401a}
+.tag.live{background:#e3f4ff;color:#0a64a0}
+.tag.live::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#1a8fe0;margin-right:4px;vertical-align:1px;animation:livepulse 1.4s infinite}
+@keyframes livepulse{0%,100%{opacity:1}50%{opacity:.25}}
+.livebar{font-size:12.5px;color:var(--sub);margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.livebar label{display:flex;align-items:center;gap:4px;color:#1f2633}
+.newbanner{position:sticky;top:0;z-index:5;background:#e3f4ff;border:1px solid #a9d6f5;color:#0a4f80;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.newbanner a{color:#0a64a0;font-weight:700;margin-left:6px}
 .hist{margin-top:28px;padding-top:14px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--sub)}
 .hist button{margin:4px 6px 0 0}
 .banner{background:var(--amber-soft);border:1px solid #f5d9a8;color:#7a4b00;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:14px;line-height:1.6}
@@ -194,7 +201,8 @@ mark{background:#ffe680;border-radius:2px}
       </div>
       <div class="row"><select id="ftrack"><option value="">관리 상태 전체</option><option value="제출예정">제출예정</option><option value="자퇴">자퇴</option><option value="전학">전학</option><option value="참여안함">참여 안 함</option><option value="__none">관리 상태 미지정</option><option value="__active">자퇴·전학·참여안함 제외</option></select><select id="fsrc"><option value="">자료 출처 전체</option><option value="classroom">클래스룸에서 가져옴</option><option value="roster">명렬표로 추가(빈 양식)</option></select></div>
       <div class="chk"><label><input type="checkbox" id="fedit"> 학생이 수정한 것만</label><label><input type="checkbox" id="fhide"> 거의 빈 보고서 숨기기</label><label><input type="checkbox" id="fnofb"> 피드백 안 단 학생만</label></div>
-      <div class="count" id="count"></div>
+      <div class="livebar"><label><input type="checkbox" id="flive" checked> 40초마다 자동 업데이트</label><label><input type="checkbox" id="fnow"> 지금 작성 중인 학생만(3분 내 저장)</label><span id="liveSt"></span></div>
+<div class="count" id="count"></div>
     </div>
     <div id="list"></div>
   </aside>
@@ -400,7 +408,7 @@ async function loadTeacher() {
     $('#fcls').innerHTML = '<option value="">전체 반</option>' + classes.map(c => `<option value="${c}">${c.replace('-', '학년 ')}반</option>`).join('') + '<option value="__none">학번 미기재</option>';
     const advs = [...new Set(DATA.map(r => r._adv).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     $('#fadv').innerHTML = '<option value="">전체 지도교사</option>' + advs.map(a => `<option>${esc(a)}</option>`).join('');
-    show('teacher'); renderList();
+    show('teacher'); renderList(); liveInit();
     const h = decodeURIComponent(location.hash.slice(1)); if (h) openDoc(h);
   } catch (e) { alert('불러오기 실패: ' + e.message); }
   loading(false);
@@ -408,7 +416,7 @@ async function loadTeacher() {
 function filtered() {
   const q = $('#q').value.trim().toLowerCase(), c = $('#fcls').value, a = $('#fadv').value, st = $('#fstat').value, s = $('#fsort').value;
   let rs = DATA.filter(r => (!c || (c === '__none' ? !r.cls : r.cls === c)) && (!a || r._adv === a)
-    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'pendwritten' ? (r.status === 'pending' && writtenLen(r) >= 300) : st === 'pendempty' ? (r.status === 'pending' && writtenLen(r) < 300 && r.role !== 'teacher') : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && trackOk(r) && (!$('#fsrc').value || ($('#fsrc').value === 'roster' ? r.source === 'roster' : r.source !== 'roster')) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0))
+    && (!st || (st === 'dup' ? !!r.dupOf : st === 'nodup' ? !r.dupOf : st === 'pendwritten' ? (r.status === 'pending' && writtenLen(r) >= 300) : st === 'pendempty' ? (r.status === 'pending' && writtenLen(r) < 300 && r.role !== 'teacher') : st === 'staff' ? r.role === 'teacher' : st === 'nostaff' ? r.role !== 'teacher' : (r.status || 'submitted') === st)) && (!$('#fedit').checked || r.editCount > 0) && trackOk(r) && (!$('#fsrc').value || ($('#fsrc').value === 'roster' ? r.source === 'roster' : r.source !== 'roster')) && (!$('#fhide').checked || !r._empty) && (!$('#fnofb').checked || !(r.fbCount > 0)) && (!$('#fnow').checked || isLive(r))
     && (!q || q.split(/\s+/).every(w => r._txt.includes(w))));
   if (s === 'updated') rs.sort((x, y) => (y.updatedAt?.seconds || 0) - (x.updatedAt?.seconds || 0));
   else if (s === 'fill') rs.sort((x, y) => x._fill.pct - y._fill.pct);
@@ -419,7 +427,7 @@ function renderList() {
   const rs = filtered();
   $('#count').textContent = `${rs.length}명 표시 · 전체 ${DATA.length}계정 (제출 ${DATA.filter(r => r.status !== 'pending').length} / 미제출 ${DATA.filter(r => r.status === 'pending').length}, 중복 의심 ${DATA.filter(r => r.dupOf).length}, 교사 계정 ${DATA.filter(r => r.role === 'teacher').length}, 미제출 중 작성함 ${DATA.filter(r => r.status === 'pending' && writtenLen(r) >= 300).length}, 제출예정 ${DATA.filter(r => r.track === '제출예정').length}, 자퇴 ${DATA.filter(r => r.track === '자퇴').length}) · 학생 수정 ${DATA.filter(r => r.editCount > 0).length}명`;
   $('#list').innerHTML = rs.map(r => `<div class="item ${CUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? (r.source !== 'roster' && writtenLen(r) >= 300 ? '<span class="tag" style="background:#e7f6ee;color:#1a7f4b">작성함·제출 안 누름</span>' : '<span class="tag pend">미제출</span>') : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${trackTag(r.track)}${r.source === 'roster' ? '<span class="tag" style="background:#eef2f9;color:#2f5bd3">빈 양식</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : ''}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${r.role === 'teacher' ? '<span class="tag" style="background:#eceff4;color:#4a5263">교사 계정</span>' : (r.status === 'pending' ? (r.source !== 'roster' && writtenLen(r) >= 300 ? '<span class="tag" style="background:#e7f6ee;color:#1a7f4b">작성함·제출 안 누름</span>' : '<span class="tag pend">미제출</span>') : '')}${r.nameGuess ? '<span class="tag empty">학번 추정</span>' : ''}${trackTag(r.track)}${r.source === 'roster' ? '<span class="tag" style="background:#eef2f9;color:#2f5bd3">빈 양식</span>' : ''}${r.dupOf ? '<span class="tag empty">중복 계정?</span>' : ''}${isLive(r) ? `<span class="tag live">작성 중 · ${fmtHM(r.updatedAt)}</span>` : (r.editCount > 0 ? '<span class="tag edited">수정됨</span>' : '')}${r.fbCount > 0 ? `<span class="tag fb">피드백 ${r.fbCount}</span>` : ''}</div>
     <div class="tp">${esc(r.topic || r.qtopic || r.report?.topic || '주제 미기재')}</div>
     <div class="bar" title="작성 ${r._fill.f}/${r._fill.n}칸"><i style="width:${r._fill.pct}%"></i></div></div>`).join('');
 }
@@ -575,15 +583,63 @@ async function showHistory(r) {
   });
 }
 $('#list').addEventListener('click', e => { const it = e.target.closest('.item'); if (it) openDoc(it.dataset.id); });
-['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide', 'fnofb', 'ftrack', 'fsrc'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
+['q', 'fcls', 'fadv', 'fstat', 'fsort', 'fedit', 'fhide', 'fnofb', 'ftrack', 'fsrc', 'fnow'].forEach(id => $('#' + id).addEventListener('input', () => { renderList(); if (CUR) openDoc(CUR); }));
 $('#teacherForm').addEventListener('submit', async e => {
   e.preventDefault(); $('#tmsg').textContent = '';
   try { loading(true); await au.setPersistence(auth, au.browserLocalPersistence); await au.signInWithEmailAndPassword(auth, TEACHER_EMAIL, $('#tpw').value); }
   catch (err) { loading(false); $('#tmsg').textContent = '비밀번호가 맞지 않습니다.'; }
 });
 
+/* ===== 교사: 40초마다 자동 업데이트 (바뀐 문서만 가져옴) ===== */
+const LIVE_MS = 40000, LIVE_WIN = 3 * 60 * 1000;
+let LIVE_T = null, LIVE_MAX = null, LIVE_BUSY = false;
+const tsMs = t => !t ? 0 : t.toMillis ? t.toMillis() : +new Date(t);
+const tsGt = (a, b) => !b ? !!a : !a ? false : (a.seconds !== b.seconds ? a.seconds > b.seconds : a.nanoseconds > b.nanoseconds);
+const fmtHM = t => { if (!t) return ''; const d = t.toDate ? t.toDate() : new Date(t); return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }); };
+function isLive(r) { return r.updatedAt && Date.now() - tsMs(r.updatedAt) < LIVE_WIN; }
+function bumpMax(r) { [r.updatedAt, r.tUpdatedAt].forEach(t => { if (t && t.seconds != null && tsGt(t, LIVE_MAX)) LIVE_MAX = t; }); }
+function liveInit() {
+  LIVE_MAX = null; DATA.forEach(bumpMax);
+  if (!LIVE_MAX) LIVE_MAX = fsm.Timestamp.fromMillis(Date.now() - 10 * 60 * 1000);
+  $('#flive').checked = localStorage.getItem('narae_live') !== 'off';
+  if (!LIVE_T) LIVE_T = setInterval(() => livePoll(), LIVE_MS);
+  liveStatus();
+}
+function liveStatus(msg) {
+  const n = DATA.filter(isLive).length;
+  $('#liveSt').innerHTML = $('#flive').checked ? `${msg || ''}${n ? `<b style="color:#0a64a0">지금 작성 중 ${n}명</b> · ` : ''}마지막 확인 ${new Date().toLocaleTimeString('ko-KR')}` : '자동 업데이트 꺼짐';
+}
+async function livePoll(force) {
+  if (LIVE_BUSY || !LIVE_MAX || !$('#flive').checked || $('#teacher').classList.contains('hidden')) return;
+  if (document.hidden && !force) return;
+  LIVE_BUSY = true;
+  try {
+    const since = LIVE_MAX;
+    const snaps = await Promise.all(['updatedAt', 'tUpdatedAt'].map(k => fsm.getDocs(fsm.query(fsm.collection(db, COL), fsm.where(k, '>', since)))));
+    const changed = new Map();
+    snaps.forEach(s => s.docs.forEach(d => changed.set(d.id, { _id: d.id, ...d.data() })));
+    changed.forEach((nr, id) => { prepRow(nr); const i = DATA.findIndex(x => x._id === id); if (i >= 0) DATA[i] = nr; else DATA.push(nr); bumpMax(nr); });
+    const ls = $('#list').scrollTop; renderList(); $('#list').scrollTop = ls;
+    if (CUR && changed.has(CUR)) refreshOpen(changed.get(CUR));
+    liveStatus(changed.size ? `새 저장 ${changed.size}건 반영 · ` : '');
+  } catch (e) { $('#liveSt').textContent = '자동 업데이트 실패: ' + (e.code || e.message); }
+  LIVE_BUSY = false;
+}
+function refreshOpen(r) {
+  const rd = $('#reader'), ae = document.activeElement;
+  const busy = $('#tSave') || $('#backCur') || ($('#histBox') && $('#histBox').innerHTML.trim()) || ($('#fbText') && $('#fbText').value.trim()) || (ae && rd.contains(ae) && ae.matches('input,textarea,select'));
+  if (busy) {
+    if (!$('#newBanner')) rd.insertAdjacentHTML('afterbegin', `<div class="newbanner" id="newBanner">${esc(r.name)} 학생이 방금 새로 저장했습니다 (${fmtHM(r.updatedAt || r.tUpdatedAt)}).<a href="#" id="newShow">새 내용 보기</a></div>`);
+    $('#newShow').onclick = e => { e.preventDefault(); if ($('#tSave') && TDIRTY && !confirm('교사 수정 중인 내용이 사라집니다. 새 내용을 볼까요?')) return; TDIRTY = false; openDoc(r._id); };
+    return;
+  }
+  const sc = rd.scrollTop; openDoc(r._id); rd.scrollTop = sc;
+}
+$('#flive').addEventListener('change', e => { localStorage.setItem('narae_live', e.target.checked ? 'on' : 'off'); liveStatus(); if (e.target.checked) livePoll(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA.length) livePoll(true); });
+
 /* ===== 학생 ===== */
-let MINE = null, DIRTY = false, MINE_FB = [];
+let MINE = null, DIRTY = false, MINE_FB = [], VER = 0, SAVING = false, LAST_HIST = 0;
 function claimOk() {
   const sid = $('#sid').value.trim(), nm = $('#sname').value.replace(/\s+/g, '');
   const m = $('#smsg'); m.className = 'msg'; m.textContent = '';
@@ -632,17 +688,17 @@ function renderEditor() {
   const fi = fillInfo(MINE);
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
-    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. (학번·이름은 수정 불가)</div>`;
+    : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. 작성 중인 내용은 <b>40초마다 자동 저장</b>됩니다. (학번·이름은 수정 불가)</div>`;
   $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
-    `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
+    `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음 (40초마다 자동 저장)</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
   const stu = $('#student');
-  stu.oninput = e => { DIRTY = true; if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); const f = fillInfo({ ...MINE, ...collect() }); $('#st').textContent = `작성 ${f.f}/${f.n}칸 · 저장하지 않은 변경 있음`; };
+  stu.oninput = e => { DIRTY = true; VER++; if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); const f = fillInfo({ ...MINE, ...collect() }); $('#st').textContent = `작성 ${f.f}/${f.n}칸 · 저장하지 않은 변경 있음`; };
   stu.onclick = e => {
-    if (e.target.id === 'addQ') { const w = $('#qwrap'); if (w.children.length >= 12) return alert('질문은 12개까지입니다.'); w.insertAdjacentHTML('beforeend', qTable(w.children.length, { q: '', a: '' }, true)); DIRTY = true; autoGrow(); }
-    if (e.target.matches('.qdel') && confirm('이 질문을 삭제할까요?')) { e.target.closest('.qt').remove(); document.querySelectorAll('#qwrap .qn').forEach((el, i) => el.textContent = '질문 ' + (i + 1)); DIRTY = true; }
+    if (e.target.id === 'addQ') { const w = $('#qwrap'); if (w.children.length >= 12) return alert('질문은 12개까지입니다.'); w.insertAdjacentHTML('beforeend', qTable(w.children.length, { q: '', a: '' }, true)); DIRTY = true; VER++; autoGrow(); }
+    if (e.target.matches('.qdel') && confirm('이 질문을 삭제할까요?')) { e.target.closest('.qt').remove(); document.querySelectorAll('#qwrap .qn').forEach((el, i) => el.textContent = '질문 ' + (i + 1)); DIRTY = true; VER++; }
   };
-  $('#saveBtn').onclick = save;
+  $('#saveBtn').onclick = () => save();
   $('#pvBtn').onclick = () => { const w = window.open('', '_blank'); w.document.write(`<html><head><title>미리보기</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">${document.querySelector('style').outerHTML}</head><body style="padding:16px">${renderPaper({ ...MINE, ...collect() })}</body></html>`); w.document.close(); };
 }
 function autoGrow(root = $('#student')) { root.querySelectorAll('textarea').forEach(t => { const f = () => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 2, 120) + 'px'; }; f(); t.addEventListener('input', f); }); }
@@ -656,20 +712,32 @@ function collect() {
     extra: v('e_extra').slice(0, 30000)
   };
 }
-async function save() {
-  const btn = $('#saveBtn'); btn.disabled = true; $('#st').textContent = '저장 중…';
-  const next = collect();
+async function save(auto = false) {
+  if (SAVING || !MINE) return;
+  if (auto && !DIRTY) return;
+  SAVING = true;
+  const btn = $('#saveBtn'); if (btn) btn.disabled = true; $('#st').textContent = auto ? '자동 저장 중…' : '저장 중…';
+  const ver = VER, next = collect();
   const prev = { topic: MINE.topic || '', career: MINE.career || '', advisor: MINE.advisor || '', ws: MINE.ws || {}, qtopic: MINE.qtopic || '', questions: MINE.questions || [], report: MINE.report || {}, extra: MINE.extra || '' };
   try {
     const email = auth.currentUser.email.toLowerCase(), ref = fsm.doc(db, COL, MINE._id), batch = fsm.writeBatch(db);
-    batch.set(fsm.doc(fsm.collection(db, COL, MINE._id, 'history')), { prev, savedBy: email, savedAt: fsm.serverTimestamp() });
-    batch.update(ref, { ...next, updatedAt: fsm.serverTimestamp(), updatedBy: email, editCount: (MINE.editCount || 0) + 1 });
+    // 수동 저장은 항상, 자동 저장은 10분에 한 번만 '수정 기록'을 남김 (기록이 너무 많아지지 않게)
+    const withHist = !auto || Date.now() - LAST_HIST > 10 * 60 * 1000;
+    const cnt = (MINE.editCount || 0) + (withHist ? 1 : 0);
+    if (withHist) batch.set(fsm.doc(fsm.collection(db, COL, MINE._id, 'history')), { prev, savedBy: email, savedAt: fsm.serverTimestamp() });
+    batch.update(ref, { ...next, updatedAt: fsm.serverTimestamp(), updatedBy: email, editCount: cnt });
     await batch.commit();
-    const fresh = await fsm.getDoc(ref); MINE = { _id: fresh.id, ...fresh.data() }; DIRTY = false;
-    const f = fillInfo(MINE); $('#st').textContent = `저장됨 · ${fmtTime(MINE.updatedAt)} · 작성 ${f.f}/${f.n}칸`;
-  } catch (e) { $('#st').textContent = '저장 실패: ' + (e.code || e.message); }
-  btn.disabled = false;
+    if (withHist) LAST_HIST = Date.now();
+    MINE = { ...MINE, ...next, updatedAt: new Date(), updatedBy: email, editCount: cnt };
+    if (VER === ver) DIRTY = false;
+    const f = fillInfo(MINE);
+    $('#st').textContent = `${auto ? '자동 저장됨' : '저장됨'} · ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 작성 ${f.f}/${f.n}칸${DIRTY ? ' · 이후 변경 있음' : ''}`;
+  } catch (e) { $('#st').textContent = (auto ? '자동 저장 실패: ' : '저장 실패: ') + (e.code || e.message) + ' · 저장 버튼을 눌러 주세요'; }
+  if (btn) btn.disabled = false;
+  SAVING = false;
 }
+setInterval(() => { if (MINE && DIRTY && !$('#student').classList.contains('hidden')) save(true); }, 40000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && MINE && DIRTY) save(true); });
 window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && MINE && !$('#student').classList.contains('hidden')) { e.preventDefault(); save(); } });
 
