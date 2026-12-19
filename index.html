@@ -381,6 +381,15 @@ const CHANGCHE_HTML = `
 <h4>◈ 질문 조각 모음</h4><div class="ex-grid">${PIECES.map(([h, t, xs]) => `<div class="ex"><b>${h}</b>⇒ ${t}<ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`;
 const HINT_INTRO = '※ 학교에서 양지나래 프로젝트를 하게 되어(X) →\n탐구 주제를 선정한 개인적·학문적 탐구 동기를 작성할 것 (관심 소재를 마인드맵으로 확장하고, 교과 시간에 배운 개념과 융합하여 주제를 구체화한 과정이 드러나면 좋음)';
 const HINT_BODY = '※ 반드시 내용의 사실관계를 확인할 것. 객관적인 근거 자료를 포함할 것\n1. 주제의 조사 내용, 중요성/한계점\n2. 주제의 활용 상용화 사례, 연구사례, 기사 및 전망\n3. 본인의 연구 포부';
+// 2026-12-20: 보고서를 낸 뒤의 후속·연계 활동 (report.after 에 저장)
+const AFTER_PH = '보고서를 낸 뒤 더 찾아본 것:\n\n새로 생긴 궁금증:\n\n다른 과목이나 활동과 연결해 본 것:\n\n앞으로 더 해 보고 싶은 것:';
+const AFTER_HINT = '보고서를 낸 뒤에 더 알아보거나 이어서 해 본 것이 있으면 써요. 없으면 비워도 돼요.\n작은 것도 괜찮아요. (예: 관련 기사를 더 찾아 읽음, 새로 궁금해진 점을 수업 시간에 선생님께 여쭤봄)\n[작성 틀 넣기]를 누르면 쓸 순서가 나와요.';
+function insertTpl(btn) {
+  const box = btn.dataset.for ? document.getElementById(btn.dataset.for) : btn.closest('.v').querySelector('textarea');
+  if (!box) return;
+  if (box.value.trim() && !confirm('이미 쓴 내용 아래에 작성 틀을 붙일까요?')) return;
+  box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n\n' : '') + box.placeholder; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus();
+}
 const HINT_CONC = '※ 단순히 느낀 점만을 나열하지 않도록 주의할 것!\n탐구 과정에서 함양한 역량이 드러나도록 서술할 것 (추후 심화 탐구 방향과 계획도 함께 제시하면 좋음)';
 
 /* ===== 칸 정의와 작성률 ===== */
@@ -411,7 +420,7 @@ function hl(html, q) {
   return ws.length ? html.replace(new RegExp(`(${ws.join('|')})`, 'gi'), '<mark>$1</mark>') : html;
 }
 // edit=true면 입력칸, false면 읽기 화면. 둘 다 원본 양식과 같은 순서·문구.
-const FB_SECTIONS = [['all', '전체'], ['cover', '표지 (진로희망·탐구주제·지도교사)'], ['ws', '창체를 조각하다 활동'], ['qtopic', '주제'], ['q1', '질문 1'], ['q2', '질문 2'], ['q3', '질문 3'], ['q4', '질문 4'], ['rtopic', '보고서 주제'], ['intro', '서론'], ['body', '본론'], ['conc', '결론'], ['refs', '참고문헌']];
+const FB_SECTIONS = [['all', '전체'], ['cover', '표지 (진로희망·탐구주제·지도교사)'], ['ws', '창체를 조각하다 활동'], ['qtopic', '주제'], ['q1', '질문 1'], ['q2', '질문 2'], ['q3', '질문 3'], ['q4', '질문 4'], ['rtopic', '보고서 주제'], ['intro', '서론'], ['body', '본론'], ['conc', '결론'], ['refs', '참고문헌'], ['after', '양지나래 그 후']];
 const secLabel = k => (FB_SECTIONS.find(s => s[0] === k) || [k, k.replace(/^q(\d+)$/, '질문 $1')])[1];
 function fbNotes(fb, key) {
   return (fb || []).filter(f => f.section === key).map(f => `<div class="fbnote">💬 <b>${esc(f.by || '교사')} 선생님</b><span class="meta">${fmtTime(f.at)}${f.visibility === 'teacher' ? ' · 교사만 보기' : ''}</span>\n${esc(f.text)}</div>`).join('');
@@ -473,6 +482,10 @@ function renderPaper(r, { edit = false, q = '', top = '', bottom = '', editId = 
       ${row('탐구활동 결과 및<br>배운 점<small>(결론)</small>', cell('e_conc', rp.conclusion, { area: true, rows: 7, hint: HINT_CONC }) + fbFor('conc'))}
       ${row('참고문헌', cell('e_refs', rp.refs, { area: true, rows: 4 }) + fbFor('refs'))}
     </div>
+    ${(edit || String(rp.after || '').trim()) ? `<div class="tbl">
+      <div class="cap">양지나래 프로젝트, 그 후 <small style="font-weight:500;color:var(--sub)">(선택)</small></div>
+      <div class="r one"><div class="v">${edit ? `<div class="hint">${esc(AFTER_HINT)}</div><textarea id="e_after" rows="6" class="opt" placeholder="${esc(AFTER_PH)}">${esc(rp.after || '')}</textarea><button type="button" class="tplin" data-for="e_after">작성 틀 넣기</button>` : prose(rp.after, q)}${fbFor('after')}</div></div>
+    </div>` : ''}
     ${(edit || (r.extra || '').trim()) ? `<div class="extra-sec"><h3>기타 작성 내용 (원본 양식 밖에 쓴 내용)</h3>${edit ? `<div class="v"><textarea id="e_extra" rows="4" placeholder="양식 칸에 들어가지 않는 내용이 있으면 여기에">${esc(r.extra || '')}</textarea></div>` : prose(r.extra, q)}</div>` : ''}
     ${(r.images || []).length ? `<div class="extra-sec imgs"><h3>첨부 이미지</h3>${r.images.map(s => `<img src="${esc(s)}" loading="lazy">`).join('')}</div>` : ''}
     ${(r.links || []).length ? `<div class="extra-sec"><h3>외부 링크로 제출</h3>${r.links.map(l => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></p>`).join('')}</div>` : ''}
@@ -570,7 +583,7 @@ async function loadFb(id) {
 function renderFbPanel(r) {
   const list = FBC[r._id];
   const qn = Math.max(4, (r.questions || []).length);
-  const secs = [...FB_SECTIONS.filter(s => !/^q\d+$/.test(s[0]) && !['rtopic', 'intro', 'body', 'conc', 'refs'].includes(s[0])), ...Array.from({ length: qn }, (_, i) => ['q' + (i + 1), '질문 ' + (i + 1)]), ...FB_SECTIONS.filter(s => ['rtopic', 'intro', 'body', 'conc', 'refs'].includes(s[0]))];
+  const secs = [...FB_SECTIONS.filter(s => !/^q\d+$/.test(s[0]) && !['rtopic', 'intro', 'body', 'conc', 'refs', 'after'].includes(s[0])), ...Array.from({ length: qn }, (_, i) => ['q' + (i + 1), '질문 ' + (i + 1)]), ...FB_SECTIONS.filter(s => ['rtopic', 'intro', 'body', 'conc', 'refs', 'after'].includes(s[0]))];
   const item = f => `<div class="fbitem"><div class="meta"><span class="tag fb">${esc(secLabel(f.section))}</span><b style="color:#1f2633">${esc(f.by || '교사')} 선생님</b>${fmtTime(f.at)}${f.visibility === 'teacher' ? '<span class="tag pend">교사만 보기</span>' : '<span class="tag edited">학생 공개</span>'}<button data-del="${f.id}">삭제</button></div><div class="txt">${esc(f.text)}</div></div>`;
   $('#reader').insertAdjacentHTML('beforeend', `<div class="fbpanel" id="fbPanel"><h3>💬 피드백${list ? ' ' + list.length + '개' : ''}</h3><div class="note" style="margin:0 0 6px">‘학생에게 공개’한 피드백은 학생이 로그인하면 해당 칸 바로 아래에 주황색 상자로 보입니다. ‘교사만 보기’는 선생님들끼리만 봅니다.</div>
     <div id="fbList">${list ? (list.length ? list.map(item).join('') : '<p class="note">아직 피드백이 없습니다.</p>') : '<p class="note">불러오는 중…</p>'}</div>
@@ -605,10 +618,11 @@ async function delFb(r, fid) {
 function prepRow(r) { r._adv = normAdv(r.advisor); r._fill = fillInfo(r); r._empty = writtenLen(r) < 120; r._txt = [r.sid, r.name, r.cname, r.topic, r.career, r.advisor, r.qtopic, r.ws?.major, r.ws?.theme, ...(r.questions || []).flatMap(x => [x.q, x.a]), ...Object.values(r.report || {}), r.extra].join(' ').toLowerCase(); return r; }
 function wireEdit(root, onDirty) {
   autoGrow(root);
-  root.oninput = e => { if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); onDirty && onDirty(); };
+  root.oninput = e => { if (e.target.matches('input:not(.opt),textarea:not(.opt)')) e.target.classList.toggle('empty-in', !e.target.value.trim()); onDirty && onDirty(); };
   root.onclick = e => {
     if (e.target.id === 'addQ') { const w = $('#qwrap'); if (w.children.length >= 12) return alert('질문은 12개까지입니다.'); w.insertAdjacentHTML('beforeend', qTable(w.children.length, { q: '', a: '' }, true)); autoGrow(root); onDirty && onDirty(); }
     if (e.target.matches('.qdel') && confirm('이 질문을 삭제할까요?')) { e.target.closest('.qt').remove(); document.querySelectorAll('#qwrap .qn').forEach((el, i) => el.textContent = '질문 ' + (i + 1)); onDirty && onDirty(); }
+    if (e.target.matches('.tplin')) insertTpl(e.target);
   };
 }
 let TDIRTY = false;
@@ -805,14 +819,15 @@ function renderEditor() {
   const top = MINE.editCount > 0
     ? `<div class="banner ok">마지막 저장: ${fmtTime(MINE.updatedAt)} (총 ${MINE.editCount}회 저장) · ${auth.currentUser.email.endsWith(CODE_DOMAIN) ? '개인 코드로 로그인' : '로그인: ' + esc(auth.currentUser.email)}</div>`
     : (MINE.dupOf ? `<div class="banner" style="background:#fdecea;border-color:#f3b8b2;color:#8a1f14">이 계정과 같은 이름으로 <b>다른 계정에서 제출된 보고서(${esc(MINE.dupOf)})</b>가 있습니다. 그것이 본인 보고서라면 로그아웃한 뒤 <b>그 계정으로</b> 로그인해서 수정하세요.</div>` : '') + `<div class="banner">${MINE.source === 'roster' ? '아직 작성한 보고서가 없어서 빈 양식을 준비해 두었어요. 처음부터 작성하면 됩니다.' : MINE.status === 'pending' ? '클래스룸에 아직 제출하지 않은 보고서입니다. 붙여 두었던 파일 내용을 옮겨 왔어요.' : '클래스룸에 제출한 내용을 원래 양식 그대로 옮겨 왔어요.'} <b>노란 칸이 아직 비어 있는 칸</b>입니다. 채우고 고친 뒤 아래 <b>저장</b>을 누르세요. 작성 중인 내용은 <b>1분 30초마다 자동 저장</b>됩니다. (학번·이름은 수정 불가)</div>`;
-  $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
+  $('#student').innerHTML = renderPaper(MINE, { edit: true, top: top + `<div class="banner" style="background:#eef4ff;border-color:#c9d7fb;color:#1c3d8f">💡 보고서 맨 아래에 <b>「양지나래 프로젝트, 그 후」</b> 칸이 새로 생겼어요. 보고서를 낸 뒤 더 알아본 것이나 새로 생긴 궁금증이 있으면 써 주세요. (선택)</div>` + (MINE_FB.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님 피드백이 <b>${MINE_FB.length}개</b> 있어요. 해당 칸 아래 <b>주황색 상자</b>를 확인하고 고쳐 보세요.</div>` : ''), fb: MINE_FB }) +
     `<div class="savebar"><span class="st" id="st">작성 ${fi.f}/${fi.n}칸 · 변경 없음 (1분 30초마다 자동 저장)</span><button class="btn ghost" id="pvBtn">미리보기</button><button class="btn primary" id="saveBtn">저장</button></div>`;
   autoGrow();
   const stu = $('#student');
-  stu.oninput = e => { DIRTY = true; VER++; if (e.target.matches('input,textarea')) e.target.classList.toggle('empty-in', !e.target.value.trim()); const f = fillInfo({ ...MINE, ...collect() }); $('#st').textContent = `작성 ${f.f}/${f.n}칸 · 저장하지 않은 변경 있음`; };
+  stu.oninput = e => { DIRTY = true; VER++; if (e.target.matches('input:not(.opt),textarea:not(.opt)')) e.target.classList.toggle('empty-in', !e.target.value.trim()); const f = fillInfo({ ...MINE, ...collect() }); $('#st').textContent = `작성 ${f.f}/${f.n}칸 · 저장하지 않은 변경 있음`; };
   stu.onclick = e => {
     if (e.target.id === 'addQ') { const w = $('#qwrap'); if (w.children.length >= 12) return alert('질문은 12개까지입니다.'); w.insertAdjacentHTML('beforeend', qTable(w.children.length, { q: '', a: '' }, true)); DIRTY = true; VER++; autoGrow(); }
     if (e.target.matches('.qdel') && confirm('이 질문을 삭제할까요?')) { e.target.closest('.qt').remove(); document.querySelectorAll('#qwrap .qn').forEach((el, i) => el.textContent = '질문 ' + (i + 1)); DIRTY = true; VER++; }
+    if (e.target.matches('.tplin')) insertTpl(e.target);
   };
   $('#saveBtn').onclick = () => save();
   $('#pvBtn').onclick = () => { const w = window.open('', '_blank'); w.document.write(`<html><head><title>미리보기</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">${document.querySelector('style').outerHTML}</head><body style="padding:16px">${renderPaper({ ...MINE, ...collect() })}</body></html>`); w.document.close(); };
@@ -824,7 +839,7 @@ function collect() {
     career: v('e_career').slice(0, 200), topic: v('e_topic').slice(0, 300), advisor: v('e_advisor').slice(0, 50),
     ws: { major: v('e_major'), theme: v('e_theme') }, qtopic: v('e_qtopic').slice(0, 300),
     questions: [...document.querySelectorAll('#qwrap .qt')].map(b => ({ q: b.querySelector('.qq').value.trim(), a: b.querySelector('.qa_').value.replace(/\r/g, '').trim() })).slice(0, 12),
-    report: { topic: v('e_rtopic'), intro: v('e_intro'), body: v('e_body'), conclusion: v('e_conc'), refs: v('e_refs') },
+    report: { topic: v('e_rtopic'), intro: v('e_intro'), body: v('e_body'), conclusion: v('e_conc'), refs: v('e_refs'), after: sameTpl(v('e_after'), AFTER_PH) ? '' : v('e_after').slice(0, 4000) },
     extra: v('e_extra').slice(0, 30000)
   };
 }
@@ -917,7 +932,6 @@ const C_PH = {
   creason: '왜 바뀌었나요? 바뀌게 된 일이나 계기를 써요. (예: 생명과학 시간에 유전자 가위를 배우고, 사람을 직접 돌보는 일보다 연구하는 일이 더 하고 싶어졌어요.)',
   csteady: '예: 3월부터 매주 과학 기사 1개 읽고 메모하기 / ○○ 유튜브 채널 꾸준히 보기 / 관련 책 3권 읽기 (책 제목도)',
   cmain: '활동 이름:\n\n왜 했나요:\n\n어떻게 했나요:\n\n직접 해 본 것 (찾아가기, 인터뷰, 실험, 만들기 등):\n\n배운 점:\n\n앞으로 더 해 보고 싶은 것:',
-  narae: '보고서 주제:\n\n보고서를 낸 뒤 더 찾아본 것:\n\n새로 생긴 궁금증:\n\n다른 과목이나 활동과 연결해 본 것:'
 };
 // 교과 활동 자기 평가서 (세특)
 const SUB_GUIDE = `<div class="guidebox"><b>📚 이 칸은 이렇게 써요</b><ul>
@@ -961,7 +975,6 @@ const S_EXAMPLE = {
   creason: '또래도우미로 친구에게 수학을 설명해 주다가, 친구가 이해했을 때 가장 기뻤어요. 아픈 사람을 돌보는 것보다 아이들이 배우도록 돕는 일이 더 하고 싶어져서 초등교사로 바꿨어요.',
   csteady: '5월부터 매주 교육 관련 신문 기사 1개를 읽고 공책에 세 줄로 정리했어요. (지금까지 약 30개) 교육학 책 2권(『○○○』, 『○○○』)을 읽었어요.',
   cmain: '활동 이름: 초등학생 수학 학습지 만들기\n왜 했나요: 또래도우미를 하며 같은 내용도 설명 방법에 따라 이해가 다르다는 게 궁금해졌어요.\n어떻게 했나요: 초등 5학년 분수 단원을 골라 그림으로 푸는 학습지를 만들었어요.\n직접 해 본 것: 동생과 동생 친구 3명에게 풀게 하고, 어디서 막히는지 적었어요.\n배운 점: 아이들은 말보다 그림과 예시로 더 빨리 이해한다는 걸 알았어요.\n앞으로 더 해 보고 싶은 것: 학습지를 고쳐서 다시 풀게 해 보고 싶어요.',
-  narae: '보고서 주제: AI 교과서가 수업을 어떻게 바꿀까\n보고서를 낸 뒤 더 찾아본 것: AI 교과서를 쓰는 학교 기사 3개를 더 찾아 읽었어요.\n새로 생긴 궁금증: AI가 학생마다 다른 문제를 내면, 선생님은 무엇을 해야 할까?\n다른 과목이나 활동과 연결해 본 것: 정보 시간에 배운 추천 알고리즘과 연결해 봤어요.',
   sub: [{ id: 'ex1', subj: '통합사회', kind: '수행평가', title: '우리 동네 문제 해결 제안서', unit: '「인권 보장과 헌법」 단원에서 배운 사회적 약자의 권리',
     why: '등굣길 횡단보도 신호가 너무 짧아서 할머니들이 다 못 건너시는 걸 봤어요. 이것도 인권 문제일까 궁금했어요.',
     how: '자료: 국가법령정보센터의 「도로교통법」, ○○신문 기사 2개\n한 순서: 횡단보도 3곳의 신호 시간을 직접 재고, 어르신이 건너는 시간도 쟀어요.\n어려웠던 점과 해결한 방법: 처음에는 재는 기준이 매번 달랐어요. 그래서 시작과 끝 기준을 정해 놓고 다시 쟀어요.',
@@ -971,7 +984,7 @@ const S_EXAMPLE = {
 };
 const S_BASE = ['career', 'event', 'role', 'area', 'a1', 'a2', 'a3', 'a4'];
 const S_CAR = ['cchg', 'cprev', 'creason', 'csteady', 'cmain'];
-const S_KEYS = [...S_BASE, 'k1', 't1', 'k2', 't2', 'k3', 't3', 'k4', 't4', 'k5', 't5', ...S_CAR, 'narae'];
+const S_KEYS = [...S_BASE, 'k1', 't1', 'k2', 't2', 'k3', 't3', 'k4', 't4', 'k5', 't5', ...S_CAR];
 const S_MAX = { career: 200, event: 2000, role: 300, area: 200, a1: 8000, a2: 8000, a3: 8000, a4: 8000, k1: 100, k2: 100, k3: 100, k4: 100, k5: 100, t1: 4000, t2: 4000, t3: 4000, t4: 4000, t5: 4000, cchg: 10, cprev: 200, creason: 3000, csteady: 3000, cmain: 5000, narae: 4000 };
 const nz = x => String(x || '').trim() !== '';
 const subDone = c => SUB_REQ.every(k => nz((c || {})[k]));
@@ -1069,10 +1082,6 @@ function renderSelf(r, s, { edit = false, q = '', top = '', bottom = '', embed =
     <div id="subWrap">${subs.length ? subs.map((c, i) => subCard(c, i, { edit, q, qa, ans, teacher, tag: (tags || {})[c.id] || '' })).join('') : '<div class="tbl"><div class="r one"><div class="v"><div class="blank">미작성</div></div></div></div>'}</div>
     ${edit ? `<div class="qadd"><button type="button" class="btn ghost" id="addSub">+ 과목 추가</button><span class="note" style="margin:0">과목은 최대 3개</span></div>` : ''}
     ${orphan.length ? `<div class="tbl"><div class="cap">선생님 질문 (과목 칸이 지워졌거나 전체에 대한 질문)</div><div class="r one"><div class="v">${orphan.map(x => qaItem(x, { edit, ans, teacher, q })).join('')}</div></div></div>` : ''}`;
-  const naraeBlock = `<div class="tbl">
-      <div class="qcap">7. 양지나래 프로젝트, 그 후 (선택)<small>양지나래 보고서를 낸 뒤에 더 알아보거나 이어서 해 본 것이 있으면 써요. 없으면 비워도 돼요.</small></div>
-      <div class="r one"><div class="v">${cell('s_narae', s.narae, { area: true, rows: 6, ph: C_PH.narae, cls: 'opt', tpl: true })}</div></div>
-    </div>`;
   const body = `
     ${edit && !embed ? S_GUIDE : ''}
     <div class="tbl">
@@ -1093,8 +1102,7 @@ function renderSelf(r, s, { edit = false, q = '', top = '', bottom = '', embed =
     </div>
     ${edit ? `<datalist id="compList">${S_COMP_NAMES.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
     ${carBlock}
-    ${subBlock}
-    ${naraeBlock}`;
+    ${subBlock}`;
   if (embed) return body;
   return `<div class="paper">
     ${top}
@@ -1125,7 +1133,7 @@ function renderSelfByArea(r, s, { q = '', qa = [], tags = {}, recv = [], opin = 
     <div class="d-title"><div class="yr">2026학년도 · 영역별로 보기</div><h2 style="letter-spacing:2px">${esc(r.sid || '')} ${esc(r.name || '')}</h2></div>
     <div class="status"><span class="prog">작성 <b>${fi.f}/${fi.n}칸</b><span class="pb"><i style="width:${fi.pct}%"></i></span></span>${fi.done ? '<span class="tag done">작성 완료</span>' : fi.started ? '<span class="tag pend">작성 중</span>' : '<span class="tag none">미작성</span>'}</div>
     <div class="tbl"><div class="cap area-cap">자율·자치활동 재료</div>
-      ${row('학급행사 목록', P(s.event))}${row('대표 행사', P(s.a1))}${row('1인 1역', `<p class="comp-k">${esc(s.role || '')}</p>` + P(s.a2))}${row('양지나래 그 후', P(s.narae))}</div>
+      ${row('학급행사 목록', P(s.event))}${row('대표 행사', P(s.a1))}${row('1인 1역', `<p class="comp-k">${esc(s.role || '')}</p>` + P(s.a2))}${row('양지나래 그 후<small>양지나래 탭에서 작성</small>', P(r.report?.after))}</div>
     <div class="tbl"><div class="cap area-cap">진로활동 재료 <small>(특기사항 500자)</small></div>
       ${row('희망 진로', P(s.career))}${row('진로 변경', chg)}${row('꾸준히 해 온 것', P(s.csteady))}${row('대표 진로 활동', P(s.cmain))}</div>
     <div class="tbl" style="border:0;overflow:visible"><div class="cap area-cap" style="border:1.5px solid #9aa5b8;border-radius:4px">세부능력 및 특기사항 재료 (${subs.length}과목)</div></div>
@@ -1193,7 +1201,7 @@ function sBump(s) { const t = s && s.updatedAt; if (t && t.seconds != null && ts
 function pBump(s) { const t = s && s.updatedAt; if (t && t.seconds != null && tsGt(t, PEER_MAX)) PEER_MAX = t; }
 const sLive = s => s && s.updatedAt && Date.now() - tsMs(s.updatedAt) < LIVE_WIN;
 const normSub = x => String(x || '').replace(/\s+/g, '').toLowerCase();
-const tName = () => (($('#tName') && $('#tName').value.trim()) || localStorage.getItem('narae_tname') || '').trim();
+const tName = () => (($('#stName') && $('#stName').value.trim()) || localStorage.getItem('narae_tname') || '').trim();
 function sidIndex() { const m = {}; sTarget().forEach(r => { if (r.sid) m[r.sid] = r; }); return m; }
 function recvOf(r) { // r 학생이 받은 동료평가
   if (!r || !r.sid) return [];
@@ -1268,7 +1276,7 @@ function noteCounter(v, max) { const n = [...String(v || '')].length; return `<s
 function renderNotePanel(r) {
   const n = NOTE[r._id] || {}, opin = n.opin || [];
   return `<div class="fbpanel" id="sNote"><h3>📝 선생님 기록 메모 <small class="note" style="margin:0">학생에게는 보이지 않아요</small></h3>
-    <div class="row2" style="margin-bottom:8px">선생님 이름 <input type="text" id="tName" value="${esc(localStorage.getItem('narae_tname') || '')}" placeholder="예: 이재영" style="width:140px"> <span class="note" style="margin:0">질문·의견에 함께 남아요</span></div>
+    <div class="row2" style="margin-bottom:8px">선생님 이름 <input type="text" id="stName" value="${esc(localStorage.getItem('narae_tname') || '')}" placeholder="예: 이재영" style="width:140px"> <span class="note" style="margin:0">질문·의견에 함께 남아요</span></div>
     <label class="nlab">행동특성 및 종합의견 초안 ${noteCounter(n.hj, 300)}</label><textarea id="nHj" data-max="300" placeholder="여러 영역의 구체적 장면을 모아 300자 안으로">${esc(n.hj || '')}</textarea>
     <label class="nlab">진로활동 특기사항 초안 ${noteCounter(n.jr, 500)}</label><textarea id="nJr" data-max="500" placeholder="진로 변경 사유, 꾸준히 해 온 것, 대표 활동을 500자 안으로">${esc(n.jr || '')}</textarea>
     <div class="row2"><button type="button" class="btn primary" id="nSave" style="width:auto;padding:9px 18px">메모 저장</button><span id="nSt" class="note" style="margin:0">${n.updatedAt ? `마지막 저장 ${fmtTime(n.updatedAt)}${n.by ? ' · ' + esc(n.by) : ''}` : ''}</span></div>
@@ -1297,7 +1305,7 @@ async function openSelf(id, { keepScroll = false } = {}) {
 $('#sReader').addEventListener('input', e => {
   if (e.target.closest('#sNote') || e.target.matches('.tqtext')) NDIRTY = true;
   if (e.target.matches('#nHj,#nJr')) { const lab = e.target.previousElementSibling; const c = lab && lab.querySelector('.cnt'); if (c) c.outerHTML = noteCounter(e.target.value, +e.target.dataset.max); }
-  if (e.target.id === 'tName') localStorage.setItem('narae_tname', e.target.value.trim());
+  if (e.target.id === 'stName') localStorage.setItem('narae_tname', e.target.value.trim());
 });
 $('#sReader').addEventListener('change', async e => {
   if (!e.target.matches('.ttag')) return;
@@ -1316,7 +1324,7 @@ $('#sReader').addEventListener('click', async e => {
   if (t.matches('.tqsend')) {
     const tq = t.closest('.tq'), text = tq.querySelector('.tqtext').value.trim(), st = tq.querySelector('.tqst');
     if (!text) { st.textContent = '질문을 입력하세요.'; return; }
-    const by = tName(); if (!by) { st.textContent = '아래 메모 칸에 선생님 이름을 먼저 적어 주세요.'; $('#tName')?.focus(); return; }
+    const by = tName(); if (!by) { st.textContent = '아래 메모 칸에 선생님 이름을 먼저 적어 주세요.'; $('#stName')?.focus(); return; }
     const item = { id: newId(), card: tq.dataset.card, subj: tq.dataset.subj || '', q: text.slice(0, 1000), by, at: Date.now() };
     t.disabled = true; st.textContent = '보내는 중…';
     try { await fsm.setDoc(fsm.doc(db, QCOL, id), { items: fsm.arrayUnion(item), updatedAt: fsm.serverTimestamp() }, { merge: true }); QA[id] = { ...(QA[id] || {}), items: [...((QA[id] || {}).items || []), item] }; NDIRTY = false; renderSList(); openSelf(id, { keepScroll: true }); }
@@ -1399,7 +1407,7 @@ $('#sCsv').onclick = () => {
   const rs = sFiltered(); if (!rs.length) return alert('목록에 학생이 없습니다.');
   const head = ['학번', '이름', '반', '작성 상태', '진로', '학급행사참여', '1인 1역할', '청소 구역', '1. 학급행사참여활동', '2. 1인 1역', '3. 청소', '4. 올해 되돌아보기·학급 규칙', ...[1, 2, 3, 4, 5].flatMap(i => [`뛰어난 역량 ${i}`, `역량 ${i} 내용`]), '진로 바뀜', '이전 진로', '진로 바뀐 이유', '꾸준히 해 온 것', '대표 진로 활동', '양지나래 그 후', '교과 활동 1', '교과 활동 2', '교과 활동 3', '선생님 질문과 답', '받은 동료평가', '교과 선생님 의견', '행특 초안(교사)', '진로 초안(교사)', '최종 저장'];
   const rows = rs.map(r => { const s = SELF[r._id] || {}, fi = selfFill(s), n = NOTE[r._id] || {}, subs = subsOf(s), recv = recvOf(r);
-    return [r.sid, r.name, r.cls, fi.done ? '완료' : fi.started ? `작성 중(${fi.f}/${fi.n})` : '미작성', ...S_KEYS.slice(0, 18).map(k => s[k] || ''), s.cchg || '', s.cprev || '', s.creason || '', s.csteady || '', s.cmain || '', s.narae || '', ...[0, 1, 2].map(i => subs[i] ? cardText(subs[i]) : ''), qaText(r), recv.map(x => `${x.from.sid} ${x.from.name}: ${x.item.what || ''} / ${x.item.eval || ''}`).join('\n'), (n.opin || []).map(o => `${o.by}${o.subj ? '(' + o.subj + ')' : ''}: ${o.text}`).join('\n'), n.hj || '', n.jr || '', s.updatedAt ? fmtTime(s.updatedAt) : '']; });
+    return [r.sid, r.name, r.cls, fi.done ? '완료' : fi.started ? `작성 중(${fi.f}/${fi.n})` : '미작성', ...S_KEYS.slice(0, 18).map(k => s[k] || ''), s.cchg || '', s.cprev || '', s.creason || '', s.csteady || '', s.cmain || '', r.report?.after || '', ...[0, 1, 2].map(i => subs[i] ? cardText(subs[i]) : ''), qaText(r), recv.map(x => `${x.from.sid} ${x.from.name}: ${x.item.what || ''} / ${x.item.eval || ''}`).join('\n'), (n.opin || []).map(o => `${o.by}${o.subj ? '(' + o.subj + ')' : ''}: ${o.text}`).join('\n'), n.hj || '', n.jr || '', s.updatedAt ? fmtTime(s.updatedAt) : '']; });
   csvOut([head, ...rows], `2026_2학년_자기평가서_${clsName()}.csv`);
 };
 $('#sSubCsv').onclick = () => {
@@ -1508,7 +1516,7 @@ function sCollect() {
   S_KEYS.forEach(k => { o[k] = ($('#s_' + k)?.value || '').replace(/\r/g, '').trim().slice(0, S_MAX[k]); });
   o.cchg = document.querySelector('#selfS input[name=cchg]:checked')?.value || '';
   // 작성 틀만 넣고 아무것도 안 쓴 칸은 빈칸으로
-  [['a1', S_QS[0][2]], ['a2', S_QS[1][2]], ['a3', S_QS[2][2]], ['a4', S_QS[3][2]], ['cmain', C_PH.cmain], ['narae', C_PH.narae], ...[1, 2, 3, 4, 5].map(i => ['t' + i, S_COMP_PH])].forEach(([k, ph]) => { if (sameTpl(o[k], ph)) o[k] = ''; });
+  [['a1', S_QS[0][2]], ['a2', S_QS[1][2]], ['a3', S_QS[2][2]], ['a4', S_QS[3][2]], ['cmain', C_PH.cmain], ...[1, 2, 3, 4, 5].map(i => ['t' + i, S_COMP_PH])].forEach(([k, ph]) => { if (sameTpl(o[k], ph)) o[k] = ''; });
   o.sub = [...document.querySelectorAll('#subWrap .subcard')].map(el => {
     const c = { id: String(el.dataset.id).slice(0, 20), kind: el.querySelector(`input[name="kind_${el.dataset.id}"]:checked`)?.value || '' };
     el.querySelectorAll('[data-k]').forEach(x => { c[x.dataset.k] = x.value.replace(/\r/g, '').trim().slice(0, SUB_MAX[x.dataset.k] || 2000); });
