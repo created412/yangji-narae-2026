@@ -292,11 +292,11 @@ hr.thin{border:0;border-top:1px dashed var(--cell);margin:10px 0}
         <select id="strk"><option value="__active">자퇴·전학 제외</option><option value="">자퇴·전학 포함</option></select>
       </div>
       <div class="row">
-        <select id="sflt"><option value="">기록 재료 전체</option><option value="chg">진로가 바뀐 학생</option><option value="nosub">교과 활동을 안 쓴 학생</option><option value="focus">'세특 집중' 표시한 학생</option><option value="qwait">질문에 아직 답 안 한 학생</option><option value="qans">질문에 답한 학생</option><option value="nopeer">동료평가를 못 받은 학생</option><option value="nohj">행특 초안 없는 학생</option></select>
-        <input type="search" id="ssub" placeholder="과목으로 찾기 (예: 통합사회)" autocomplete="off" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px">
+        <select id="sflt"><option value="">기록 재료 전체</option><option value="chg" data-x="car">진로가 바뀐 학생</option><option value="nosub" data-x="sub">교과 활동을 안 쓴 학생</option><option value="focus" data-x="sub">'세특 집중' 표시한 학생</option><option value="qwait" data-x="sub">질문에 아직 답 안 한 학생</option><option value="qans" data-x="sub">질문에 답한 학생</option><option value="nopeer">동료평가를 못 받은 학생</option><option value="nohj">행특 초안 없는 학생</option></select>
+        <input type="search" id="ssub" data-x="sub" placeholder="과목으로 찾기 (예: 통합사회)" autocomplete="off" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:14px">
       </div>
       <div class="livebar"><label><input type="checkbox" id="slive" checked> 40초마다 자동 업데이트</label><label><input type="checkbox" id="snow"> 지금 작성 중인 학생만(3분 내 저장)</label><span id="sLiveSt"></span></div>
-      <div class="btns"><button class="btn ghost" id="sCsv" type="button">목록 엑셀(CSV) 받기</button><button class="btn ghost" id="sPrintAll" type="button">목록 전체 인쇄</button><button class="btn ghost" id="sSubCsv" type="button" style="grid-column:1/-1">과목별 교과 활동 CSV (과목으로 찾기 먼저)</button></div>
+      <div class="btns"><button class="btn ghost" id="sCsv" type="button">목록 엑셀(CSV) 받기</button><button class="btn ghost" id="sPrintAll" type="button">목록 전체 인쇄</button><button class="btn ghost" id="sSubCsv" data-x="sub" type="button" style="grid-column:1/-1">과목별 교과 활동 CSV (과목으로 찾기 먼저)</button></div>
       <div class="count" id="sCount"></div>
     </div>
     <div id="sList"></div>
@@ -883,7 +883,7 @@ function setTabUI() {
   document.title = self ? '2026 양지고 2학년 자기 평가서' : peer ? '2026 양지고 2학년 동료 평가서' : '2026 양지나래 프로젝트 보고서';
   $('#stuTitle').textContent = self ? '학생: 내 자기 평가서 작성 · 수정' : peer ? '학생: 동료 평가서 쓰기' : '학생: 내 보고서 작성 · 수정';
   $('#stuBtn').textContent = self ? '내 자기 평가서 열기' : peer ? '동료 평가서 열기' : '내 보고서 열기';
-  $('#stuDesc').innerHTML = self ? '<b>학번과 이름</b>만 입력하면 <b>2학년 학생 자기 평가서</b>가 열립니다. 한 해를 돌아보며 학급활동, 역할, 진로, 수업 시간에 한 활동을 적어 주세요.' : peer ? '<b>학번과 이름</b>만 입력하면 <b>동료 평가서</b>가 열립니다. 올해 멋진 모습을 보여 준 우리 반 친구를 칭찬해 주세요. 쓴 내용은 선생님만 봐요.' : '<b>학번과 이름</b>만 입력하면 바로 내 보고서가 열립니다. 원래 양식 그대로 빈칸을 채우고 고칠 수 있습니다.';
+  $('#stuDesc').innerHTML = self ? '<b>학번과 이름</b>만 입력하면 <b>2학년 학생 자기 평가서</b>가 열립니다. 한 해를 돌아보며 학급활동, 역할, 뛰어난 역량을 적어 주세요.' : peer ? '<b>학번과 이름</b>만 입력하면 <b>동료 평가서</b>가 열립니다. 올해 멋진 모습을 보여 준 우리 반 친구를 칭찬해 주세요. 쓴 내용은 선생님만 봐요.' : '<b>학번과 이름</b>만 입력하면 바로 내 보고서가 열립니다. 원래 양식 그대로 빈칸을 채우고 고칠 수 있습니다.';
 }
 async function goTab(t) {
   TAB = t; sessionStorage.setItem('yj_tab', t); setTabUI();
@@ -895,6 +895,8 @@ setTabUI();
 
 /* ===== 2학년 학생 자기 평가서 (원본: (서식) 학생 자기 평가서(양지고 2학년).hwp) ===== */
 /* 2026-12-20 「영역별 기록전략」 반영: 작성 틀, 나의 진로, 교과 활동 자기 평가서(세특), 양지나래 그 후, 동료 평가서, 교사 메모·질문 */
+/* 2026-12-22 「5. 나의 진로」「6. 수업 시간에 한 활동」은 양식에서 뺌. true로 바꾸면 다시 나옴. 이미 쓴 내용은 DB에 그대로 보관 */
+const SHOW_CAR = false, SHOW_SUB = false;
 const SCOL = 'self2026', NCOL = 'selfnote2026', QCOL = 'selfqa2026', PCOL = 'peer2026';
 const S_INTRO = '※1년동안 함께 지냈지만 선생님에게 보여주지 못한 여러분의 숨겨진 모습들이 많았을 것이라고 생각합니다. 잘한 것, 결과는 좋지 않았지만 노력한 것 모두 좋습니다. 전부 반영한다고 약속할 순 없지만 최선을 다하도록 하겠습니다. 여러분도 최선을 다해 작성해주세요.';
 const S_GUIDE = `<div class="guidebox"><b>✏️ 쓰기 전에 꼭 읽어 주세요</b><ul>
@@ -995,7 +997,7 @@ function selfFill(s) {
   s = s || {};
   const b = S_BASE.filter(k => nz(s[k])).length, c = [1, 2, 3, 4, 5].filter(i => nz(s['k' + i]) && nz(s['t' + i])).length;
   const subs = subsOf(s), sd = subs.filter(subDone).length;
-  const n = S_BASE.length + 3 + 2 + 1, f = b + Math.min(c, 3) + (carOk(s) ? 1 : 0) + (nz(s.csteady) ? 1 : 0) + (sd ? 1 : 0);
+  const n = S_BASE.length + 3 + (SHOW_CAR ? 2 : 0) + (SHOW_SUB ? 1 : 0), f = b + Math.min(c, 3) + (SHOW_CAR ? (carOk(s) ? 1 : 0) + (nz(s.csteady) ? 1 : 0) : 0) + (SHOW_SUB && sd ? 1 : 0);
   return { f, n, c, sd, sn: subs.length, pct: Math.round(f / n * 100), done: f === n, started: S_KEYS.some(k => nz(s[k])) || subs.length > 0 };
 }
 const newId = () => 'c' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
@@ -1101,15 +1103,16 @@ function renderSelf(r, s, { edit = false, q = '', top = '', bottom = '', embed =
       ${[1, 2, 3, 4, 5].map(comp).join('')}
     </div>
     ${edit ? `<datalist id="compList">${S_COMP_NAMES.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
-    ${carBlock}
-    ${subBlock}`;
+    ${SHOW_CAR ? carBlock : ''}
+    ${SHOW_SUB ? subBlock : ''}
+`;
   if (embed) return body;
   return `<div class="paper">
     ${top}
     <div class="d-title"><div class="yr">2026학년도</div><h2 style="letter-spacing:3px">양지고 2학년 학생 자기 평가서</h2></div>
     <div class="status">
       <span class="prog">작성 <b>${fi.f}/${fi.n}칸</b><span class="pb"><i style="width:${fi.pct}%"></i></span></span>
-      <span>뛰어난 역량 ${fi.c}/5</span><span>교과 활동 ${fi.sn}과목${fi.sn && fi.sd < fi.sn ? ` (다 쓴 과목 ${fi.sd})` : ''}</span>
+      <span>뛰어난 역량 ${fi.c}/5</span>${SHOW_SUB ? `<span>교과 활동 ${fi.sn}과목${fi.sn && fi.sd < fi.sn ? ` (다 쓴 과목 ${fi.sd})` : ''}</span>` : ''}
       ${fi.done ? '<span class="tag done">작성 완료</span>' : (fi.started ? '<span class="tag pend">작성 중</span>' : '<span class="tag none">미작성</span>')}
       ${s.editCount > 0 ? `<span class="tag edited">저장 ${s.editCount}회 · ${fmtTime(s.updatedAt)}</span>` : ''}
     </div>
@@ -1135,9 +1138,9 @@ function renderSelfByArea(r, s, { q = '', qa = [], tags = {}, recv = [], opin = 
     <div class="tbl"><div class="cap area-cap">자율·자치활동 재료</div>
       ${row('학급행사 목록', P(s.event))}${row('대표 행사', P(s.a1))}${row('1인 1역', `<p class="comp-k">${esc(s.role || '')}</p>` + P(s.a2))}${row('양지나래 그 후<small>양지나래 탭에서 작성</small>', P(r.report?.after))}</div>
     <div class="tbl"><div class="cap area-cap">진로활동 재료 <small>(특기사항 500자)</small></div>
-      ${row('희망 진로', P(s.career))}${row('진로 변경', chg)}${row('꾸준히 해 온 것', P(s.csteady))}${row('대표 진로 활동', P(s.cmain))}</div>
-    <div class="tbl" style="border:0;overflow:visible"><div class="cap area-cap" style="border:1.5px solid #9aa5b8;border-radius:4px">세부능력 및 특기사항 재료 (${subs.length}과목)</div></div>
-    ${subs.length ? subs.map((c, i) => subCard(c, i, { q, qa, ans, teacher: true, tag: tags[c.id] || '' })).join('') : '<p class="note">학생이 아직 교과 활동을 쓰지 않았어요.</p>'}
+      ${row('희망 진로', P(s.career))}${SHOW_CAR ? row('진로 변경', chg) + row('꾸준히 해 온 것', P(s.csteady)) + row('대표 진로 활동', P(s.cmain)) : ''}</div>
+    ${SHOW_SUB ? `<div class="tbl" style="border:0;overflow:visible"><div class="cap area-cap" style="border:1.5px solid #9aa5b8;border-radius:4px">세부능력 및 특기사항 재료 (${subs.length}과목)</div></div>
+    ${subs.length ? subs.map((c, i) => subCard(c, i, { q, qa, ans, teacher: true, tag: tags[c.id] || '' })).join('') : '<p class="note">학생이 아직 교과 활동을 쓰지 않았어요.</p>'}` : ''}
     <div class="tbl"><div class="cap area-cap">행동특성 및 종합의견 재료 <small>(300자)</small></div>
       ${row('뛰어난 역량', comps || '<div class="blank">미작성</div>')}${row('청소', `<p class="comp-k">${esc(s.area || '')}</p>` + P(s.a3))}${row('올해 돌아보기', P(s.a4))}
       ${row(`받은 동료평가<small>${recv.length}건</small>`, recv.length ? recv.map(x => peerView(x.item, { from: x.from })).join('') : '<div class="blank">아직 없음</div>')}
@@ -1195,6 +1198,7 @@ function peerView(x, { from = null, to = null } = {}) {
 
 /* --- 자기 평가서: 교사 --- */
 const SELF = {}, NOTE = {}, QA = {}, PEER = {};
+document.querySelectorAll('[data-x]').forEach(e => { if (e.dataset.x === 'car' ? SHOW_CAR : SHOW_SUB) return; if (e.tagName === 'OPTION') e.remove(); else e.style.display = 'none'; });
 let SELF_LOADED = false, SCUR = null, SELF_MAX = null, PEER_MAX = null, SBUSY = false, NDIRTY = false, EXTRA_ERR = '';
 const sTarget = () => DATA.filter(r => r.role !== 'teacher' && !r.dupOf);
 function sBump(s) { const t = s && s.updatedAt; if (t && t.seconds != null && tsGt(t, SELF_MAX)) SELF_MAX = t; }
@@ -1252,7 +1256,7 @@ function sFiltered() {
       if (fl === 'nohj' && nz((NOTE[r._id] || {}).hj)) return false;
       if (fl === 'focus' && !tg.includes('세특 집중')) return false;
     }
-    if (q) { const txt = [r.sid, r.name, ...S_KEYS.map(k => (s || {})[k]), ...subsOf(s).flatMap(x => Object.values(x)), ...Object.values((s || {}).ans || {})].join(' ').toLowerCase(); if (!q.split(/\s+/).every(w => txt.includes(w))) return false; }
+    if (q) { const txt = [r.sid, r.name, ...S_KEYS.filter(k => SHOW_CAR || !S_CAR.includes(k)).map(k => (s || {})[k]), ...(SHOW_SUB ? [...subsOf(s).flatMap(x => Object.values(x)), ...Object.values((s || {}).ans || {})] : [])].join(' ').toLowerCase(); if (!q.split(/\s+/).every(w => txt.includes(w))) return false; }
     return true;
   });
   if (so === 'updated') rs.sort((x, y) => (SELF[y._id]?.updatedAt?.seconds || 0) - (SELF[x._id]?.updatedAt?.seconds || 0));
@@ -1265,9 +1269,9 @@ function renderSList() {
   const fis = all.map(r => selfFill(SELF[r._id]));
   $('#sCount').innerHTML = `${rs.length}명 표시 · 대상 ${all.length}명 (자퇴·전학 제외) · 작성 완료 ${fis.filter(f => f.done).length} / 작성 중 ${fis.filter(f => f.started && !f.done).length} / 미작성 ${fis.filter(f => !f.started).length}${EXTRA_ERR ? `<br><span style="color:var(--warn)">메모·질문·동료평가 불러오기 실패 (${esc(EXTRA_ERR)})</span>` : ''}`;
   $('#sList').innerHTML = rs.map(r => {
-    const s = SELF[r._id], fi = selfFill(s), qs = qaState(r), subs = subsOf(s).map(x => x.subj).filter(nz);
+    const s = SELF[r._id], fi = selfFill(s), qs = qaState(r), subs = SHOW_SUB ? subsOf(s).map(x => x.subj).filter(nz) : [];
     return `<div class="item ${SCUR === r._id ? 'on' : ''}" data-id="${r._id}">
-    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${fi.done ? '<span class="tag done">완료</span>' : fi.started ? `<span class="tag pend">작성 중 ${fi.f}/${fi.n}</span>` : '<span class="tag none">미작성</span>'}${['자퇴', '전학'].includes(r.track) ? trackTag(r.track) : ''}${sLive(s) ? `<span class="tag live">작성 중 · ${fmtHM(s.updatedAt)}</span>` : ''}${s?.cchg === '예' ? '<span class="tag kind">진로 바뀜</span>' : ''}${qs.wait ? `<span class="tag pend">질문 답 대기 ${qs.wait}</span>` : ''}${qs.answered ? `<span class="tag edited">답변 ${qs.answered}</span>` : ''}</div>
+    <div class="nm"><span class="id">${esc(r.sid || '-----')}</span>${esc(r.name)}${fi.done ? '<span class="tag done">완료</span>' : fi.started ? `<span class="tag pend">작성 중 ${fi.f}/${fi.n}</span>` : '<span class="tag none">미작성</span>'}${['자퇴', '전학'].includes(r.track) ? trackTag(r.track) : ''}${sLive(s) ? `<span class="tag live">작성 중 · ${fmtHM(s.updatedAt)}</span>` : ''}${SHOW_CAR && s?.cchg === '예' ? '<span class="tag kind">진로 바뀜</span>' : ''}${qs.wait ? `<span class="tag pend">질문 답 대기 ${qs.wait}</span>` : ''}${qs.answered ? `<span class="tag edited">답변 ${qs.answered}</span>` : ''}</div>
     <div class="tp">${esc([s?.career, subs.length ? '교과: ' + subs.join(', ') : '', s?.role].filter(nz).join(' · ') || (fi.started ? '' : '아직 저장한 내용 없음'))}</div>
     <div class="bar" title="작성 ${fi.f}/${fi.n}칸"><i style="width:${fi.pct}%;${fi.done ? 'background:#3fb37a' : ''}"></i></div></div>`;
   }).join('') || '<p class="note" style="padding:0 16px">조건에 맞는 학생이 없습니다.</p>';
@@ -1292,7 +1296,7 @@ async function openSelf(id, { keepScroll = false } = {}) {
   document.querySelectorAll('#sList .item').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   const view = localStorage.getItem('self_view') === 'area' ? 'area' : 'form';
   const qa = ((QA[id] || {}).items || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0)), tags = (NOTE[id] || {}).tags || {}, recv = recvOf(r), opin = (NOTE[id] || {}).opin || [];
-  const top = `<div class="doc-actions"><button class="btn ghost" id="sViewBtn">${view === 'area' ? '원래 양식 순서로 보기' : '영역별로 보기 (자율·진로·세특·행특)'}</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button></div>`;
+  const top = `<div class="doc-actions"><button class="btn ghost" id="sViewBtn">${view === 'area' ? '원래 양식 순서로 보기' : `영역별로 보기 (자율·진로${SHOW_SUB ? '·세특' : ''}·행특)`}</button><button class="btn ghost" onclick="window.print()">인쇄 / PDF</button></div>`;
   const bottom = `<div class="hist">${s?.updatedAt ? `최종 저장 ${fmtTime(s.updatedAt)} (${s.editCount || 0}회 저장)` : '아직 학생이 저장한 내용이 없습니다.'}${r.track ? ' · 양지나래 관리 상태: ' + esc(trackLabel(r.track)) : ''}<br><button class="btn ghost" id="sHistBtn">수정 기록 보기</button><div id="sHistBox"></div></div>`;
   const recvHtml = view === 'form' ? `<div class="tbl"><div class="cap">받은 동료평가 (${recv.length}건)</div><div class="r one"><div class="v">${recv.length ? recv.map(x => peerView(x.item, { from: x.from })).join('') : '<div class="blank">아직 없음</div>'}</div></div></div>` : '';
   $('#sReader').innerHTML = (view === 'area'
@@ -1405,9 +1409,9 @@ const cardText = c => [`[${c.subj || ''}] ${c.kind || ''} · ${c.title || ''}`, 
 const qaText = (r, card) => { const ans = (SELF[r._id] || {}).ans || {}; return ((QA[r._id] || {}).items || []).filter(x => card == null || x.card === card).map(x => `Q(${x.by}): ${x.q}\nA: ${ans[x.id] || '(답 없음)'}`).join('\n\n'); };
 $('#sCsv').onclick = () => {
   const rs = sFiltered(); if (!rs.length) return alert('목록에 학생이 없습니다.');
-  const head = ['학번', '이름', '반', '작성 상태', '진로', '학급행사참여', '1인 1역할', '청소 구역', '1. 학급행사참여활동', '2. 1인 1역', '3. 청소', '4. 올해 되돌아보기·학급 규칙', ...[1, 2, 3, 4, 5].flatMap(i => [`뛰어난 역량 ${i}`, `역량 ${i} 내용`]), '진로 바뀜', '이전 진로', '진로 바뀐 이유', '꾸준히 해 온 것', '대표 진로 활동', '양지나래 그 후', '교과 활동 1', '교과 활동 2', '교과 활동 3', '선생님 질문과 답', '받은 동료평가', '교과 선생님 의견', '행특 초안(교사)', '진로 초안(교사)', '최종 저장'];
+  const head = ['학번', '이름', '반', '작성 상태', '진로', '학급행사참여', '1인 1역할', '청소 구역', '1. 학급행사참여활동', '2. 1인 1역', '3. 청소', '4. 올해 되돌아보기·학급 규칙', ...[1, 2, 3, 4, 5].flatMap(i => [`뛰어난 역량 ${i}`, `역량 ${i} 내용`]), ...(SHOW_CAR ? ['진로 바뀜', '이전 진로', '진로 바뀐 이유', '꾸준히 해 온 것', '대표 진로 활동'] : []), '양지나래 그 후', ...(SHOW_SUB ? ['교과 활동 1', '교과 활동 2', '교과 활동 3', '선생님 질문과 답'] : []), '받은 동료평가', '교과 선생님 의견', '행특 초안(교사)', '진로 초안(교사)', '최종 저장'];
   const rows = rs.map(r => { const s = SELF[r._id] || {}, fi = selfFill(s), n = NOTE[r._id] || {}, subs = subsOf(s), recv = recvOf(r);
-    return [r.sid, r.name, r.cls, fi.done ? '완료' : fi.started ? `작성 중(${fi.f}/${fi.n})` : '미작성', ...S_KEYS.slice(0, 18).map(k => s[k] || ''), s.cchg || '', s.cprev || '', s.creason || '', s.csteady || '', s.cmain || '', r.report?.after || '', ...[0, 1, 2].map(i => subs[i] ? cardText(subs[i]) : ''), qaText(r), recv.map(x => `${x.from.sid} ${x.from.name}: ${x.item.what || ''} / ${x.item.eval || ''}`).join('\n'), (n.opin || []).map(o => `${o.by}${o.subj ? '(' + o.subj + ')' : ''}: ${o.text}`).join('\n'), n.hj || '', n.jr || '', s.updatedAt ? fmtTime(s.updatedAt) : '']; });
+    return [r.sid, r.name, r.cls, fi.done ? '완료' : fi.started ? `작성 중(${fi.f}/${fi.n})` : '미작성', ...S_KEYS.slice(0, 18).map(k => s[k] || ''), ...(SHOW_CAR ? S_CAR.map(k => s[k] || '') : []), r.report?.after || '', ...(SHOW_SUB ? [...[0, 1, 2].map(i => subs[i] ? cardText(subs[i]) : ''), qaText(r)] : []), recv.map(x => `${x.from.sid} ${x.from.name}: ${x.item.what || ''} / ${x.item.eval || ''}`).join('\n'), (n.opin || []).map(o => `${o.by}${o.subj ? '(' + o.subj + ')' : ''}: ${o.text}`).join('\n'), n.hj || '', n.jr || '', s.updatedAt ? fmtTime(s.updatedAt) : '']; });
   csvOut([head, ...rows], `2026_2학년_자기평가서_${clsName()}.csv`);
 };
 $('#sSubCsv').onclick = () => {
@@ -1481,8 +1485,8 @@ function renderSelfEditor() {
   const draft = { ...MYS };
   if (!nz(draft.career) && nz(MINE.career)) draft.career = MINE.career; // 양지나래 보고서의 진로희망을 미리 채움
   const fi = selfFill(draft), ans = draft.ans || {}, wait = MYQA.filter(x => !nz(ans[x.id])).length;
-  const top = `<div class="banner${MYS.editCount > 0 ? ' ok' : ''}">${MYS.editCount > 0 ? `마지막 저장: ${fmtTime(MYS.updatedAt)} (총 ${MYS.editCount}회 저장) · ` : ''}<b>2학년 한 해</b>를 돌아보며 써요. <b>노란 칸</b>은 아직 안 쓴 칸이에요. 뛰어난 역량은 <b>3개 이상</b>, 수업 시간에 한 활동은 <b>1과목 이상</b> 써야 해요. <b>1분 30초마다 자동 저장</b>되지만, 다 쓰면 아래 <b>저장</b>을 꼭 눌러 주세요. 맨 아래에 <b>작성 예시</b>가 있어요.</div>`
-    + (MYQA.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님이 질문을 <b>${MYQA.length}개</b> 남겼어요${wait ? ` (아직 답 안 한 질문 <b>${wait}개</b>)` : ''}. <b>6. 수업 시간에 한 활동</b>에서 주황색 질문 아래에 답을 쓰고 저장해 주세요.</div>` : '');
+  const top = `<div class="banner${MYS.editCount > 0 ? ' ok' : ''}">${MYS.editCount > 0 ? `마지막 저장: ${fmtTime(MYS.updatedAt)} (총 ${MYS.editCount}회 저장) · ` : ''}<b>2학년 한 해</b>를 돌아보며 써요. <b>노란 칸</b>은 아직 안 쓴 칸이에요. 뛰어난 역량은 <b>3개 이상</b>${SHOW_SUB ? ', 수업 시간에 한 활동은 <b>1과목 이상</b>' : ''} 써야 해요. <b>1분 30초마다 자동 저장</b>되지만, 다 쓰면 아래 <b>저장</b>을 꼭 눌러 주세요. 맨 아래에 <b>작성 예시</b>가 있어요.</div>`
+    + (SHOW_SUB && MYQA.length ? `<div class="banner" style="background:#fff4f0;border-color:#f6c9b8;color:#8a3412">💬 선생님이 질문을 <b>${MYQA.length}개</b> 남겼어요${wait ? ` (아직 답 안 한 질문 <b>${wait}개</b>)` : ''}. <b>6. 수업 시간에 한 활동</b>에서 주황색 질문 아래에 답을 쓰고 저장해 주세요.</div>` : '');
   $('#selfS').innerHTML = renderSelf(MINE, draft, { edit: true, top, qa: MYQA }) +
     `<div class="savebar"><span class="st" id="sst">작성 ${fi.f}/${fi.n}칸 · 변경 없음 (1분 30초마다 자동 저장)</span><button class="btn ghost" id="sPvBtn">미리보기</button><button class="btn primary" id="sSaveBtn">저장</button></div>`;
   autoGrow($('#selfS'));
@@ -1523,6 +1527,8 @@ function sCollect() {
     if (sameTpl(c.how, SUB_TPL.how)) c.how = '';
     return c;
   }).filter(subAny).slice(0, 3);
+  if (!SHOW_CAR) S_CAR.forEach(k => { o[k] = (MYS && MYS[k]) || ''; }); // 화면에 없는 칸은 전에 쓴 내용을 지우지 않고 유지
+  if (!SHOW_SUB) o.sub = (MYS && MYS.sub) || [];
   const ans = { ...((MYS && MYS.ans) || {}) };
   document.querySelectorAll('#selfS .qans').forEach(x => { const v = x.value.replace(/\r/g, '').trim().slice(0, 3000); if (v) ans[x.dataset.qid] = v; else delete ans[x.dataset.qid]; });
   o.ans = ans;
@@ -1545,7 +1551,7 @@ async function sSave(auto = false) {
     MYS = { ...next, updatedAt: new Date(), updatedBy: email, editCount: cnt };
     if (SVER === ver) SDIRTY = false;
     const f = selfFill(MYS);
-    $('#sst').textContent = `${auto ? '자동 저장됨' : '저장됨'} · ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 작성 ${f.f}/${f.n}칸${f.done ? ' · 작성 완료!' : f.c < 3 ? ` · 뛰어난 역량 ${f.c}/3` : !f.sd ? ' · 수업 시간 활동 1과목을 끝까지 써 주세요' : ''}${SDIRTY ? ' · 이후 변경 있음' : ''}`;
+    $('#sst').textContent = `${auto ? '자동 저장됨' : '저장됨'} · ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 작성 ${f.f}/${f.n}칸${f.done ? ' · 작성 완료!' : f.c < 3 ? ` · 뛰어난 역량 ${f.c}/3` : SHOW_SUB && !f.sd ? ' · 수업 시간 활동 1과목을 끝까지 써 주세요' : ''}${SDIRTY ? ' · 이후 변경 있음' : ''}`;
   } catch (e) { $('#sst').textContent = (auto ? '자동 저장 실패: ' : '저장 실패: ') + (e.code || e.message) + ' · 저장 버튼을 눌러 주세요'; }
   if (btn) btn.disabled = false;
   SSAVING = false;
